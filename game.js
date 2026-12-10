@@ -10,6 +10,7 @@
   const byId = (id) => document.getElementById(id);
   const board = byId("board");
   const holding = byId("holding");
+  const dragGuide = byId("drag-guide");
   const result = byId("result");
   const mechanicIntro = byId("mechanic-intro");
   const ranking = byId("ranking");
@@ -42,6 +43,13 @@
   const storageKey = "card-demo:v3:preferences";
   const runKey = "card-demo:campaign:v1:run";
   const mechanicKey = "card-demo:campaign:v1:mechanics";
+  const dragGuideKey = "card-demo:campaign:v1:drag-guides";
+  const savedDragGuides = readSaved(dragGuideKey);
+  const seenDragGuides = new Set(Array.isArray(savedDragGuides) ? savedDragGuides : []);
+  const dragLessons = new Map([
+    [0, { kind: "merge", from: R.board(0, 1), to: R.board(1, 1), text: "按住图片，拖到同类托盘" }],
+    [3, { kind: "hold", from: R.board(0, 0), to: R.hold(0), text: "按住图片，拖到空的暂存位" }],
+  ]);
   const layoutRevision = 2;
   const initialInventory = { undo: 3, magnet: 2 };
   const testingInventory = { ...initialInventory };
@@ -101,6 +109,9 @@
   let busy = false;
   let round = 0;
   let drag = null;
+  let dragLesson = null;
+  let guideReady = false;
+  let guideCells = [];
   let wildUndo = null;
   let inventory;
   let undoHistory;
@@ -241,6 +252,8 @@
 
   function showHome() {
     cancelDrag();
+    dragLesson = null;
+    clearDragGuide();
     round++;
     busy = false;
     clearTimeout(clutchTimer);
@@ -563,6 +576,7 @@
     byId("step-meter").setAttribute("aria-label", t("剩余 {0} 步", state.steps));
     renderStarMeter();
     renderSelection();
+    refreshDragGuide();
   }
 
   function drawCarrots(meter, label) {
@@ -631,7 +645,7 @@
   }
 
   function setFeedback(message, tone = "") {
-    byId("feedback").textContent = message;
+    byId("feedback").textContent = message || (!dragGuide.hidden ? t(dragLesson.text) : "");
     byId("feedback").dataset.tone = tone;
   }
 
@@ -694,6 +708,8 @@
     if (!play.hidden && !isTest && !testing && stage === index && !retry) return;
     round++;
     cancelDrag();
+    clearDragGuide();
+    guideReady = false;
     clutchShown = false;
     clearTimeout(clutchTimer);
     byId("clutch-note").hidden = true;
@@ -706,6 +722,7 @@
     undoHistory = [];
     stage = index;
     testing = isTest;
+    dragLesson = testing || !seenDragGuides.has(stage) ? dragLessons.get(stage) ?? null : null;
     const level = levels[stage];
     state = withHoldingSlots(R.prepare(level));
     starCapacity = window.CardRanking.starLimit(level.difficulty);
@@ -740,6 +757,50 @@
     byId("stage-name").focus({ preventScroll: true });
     const status = roundStatus();
     if (status !== "active") showResult(status);
+    if (!dragLesson || status !== "active") return;
+    const current = round;
+    const showGuide = () => {
+      if (round !== current || !dragLesson) return;
+      guideReady = true;
+      refreshDragGuide();
+      if (!byId("feedback").textContent) setFeedback("");
+    };
+    if (effectsEnabled()) setTimeout(showGuide, 570);
+    else showGuide();
+  }
+
+  function clearDragGuide() {
+    if (guideCells.length) {
+      guideCells[0].classList.remove("guide-source");
+      guideCells[1].classList.remove("guide-target");
+      guideCells = [];
+    }
+    dragGuide.hidden = true;
+  }
+
+  function refreshDragGuide() {
+    clearDragGuide();
+    if (!dragLesson || !guideReady || play.hidden || roundStatus() !== "active") return;
+    const matchesLesson = ({ from, to }) => from.zone === "board" && R.check(state, from, to)?.kind === dragLesson.kind;
+    const move = matchesLesson(dragLesson) ? dragLesson : R.actions(state).find(matchesLesson);
+    if (!move) return;
+    const source = cellElements.get(keyFor(move.from)).element;
+    const target = cellElements.get(keyFor(move.to)).element;
+    guideCells = [source, target];
+    source.classList.add("guide-source");
+    target.classList.add("guide-target");
+    const area = dragGuide.parentElement.getBoundingClientRect();
+    const center = (element) => {
+      const rect = element.getBoundingClientRect();
+      return [rect.left + rect.width / 2 - area.left, rect.top + rect.height / 2 - area.top];
+    };
+    const [x, y] = center(source);
+    const [endX, endY] = center(target);
+    dragGuide.style.setProperty("--guide-x", `${x}px`);
+    dragGuide.style.setProperty("--guide-y", `${y}px`);
+    dragGuide.style.setProperty("--guide-dx", `${endX - x}px`);
+    dragGuide.style.setProperty("--guide-dy", `${endY - y}px`);
+    dragGuide.hidden = false;
   }
 
   function showMechanicIntro(key) {
@@ -1205,6 +1266,14 @@
     busy = true;
     selected = null;
     hint = null;
+    if (from.zone === "board" && detail.action.kind === dragLesson?.kind) {
+      if (!testing) {
+        seenDragGuides.add(stage);
+        saveLocal(dragGuideKey, [...seenDragGuides]);
+      }
+      dragLesson = null;
+      clearDragGuide();
+    }
     if (detail.next.wildShortage) {
       wildUndo = { state };
       loseStar();
@@ -2080,6 +2149,7 @@
   document.addEventListener("click", updateMusic, { once: true });
   document.addEventListener("visibilitychange", updateMusic);
   document.addEventListener("visibilitychange", refreshRankCountdown);
+  window.addEventListener("resize", refreshDragGuide);
   window.addEventListener("storage", (event) => {
     if (event.key !== runKey) return;
     if (rankVisible() && ranking.dataset.ended === "true") renderRankPrize(rankStore.snapshot());

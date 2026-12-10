@@ -261,6 +261,23 @@ body:has(.play:not([hidden])) {
 .cell[data-type="empty"]::after { content: ""; width: 18%; aspect-ratio: 1; border: 1px dashed #b99d87; border-radius: 4px; transform: rotate(45deg); opacity: .8; }
 .cell.can-drop { background: #d2e5d6; border-color: var(--lime); box-shadow: 0 0 0 1px var(--lime); }
 .cell.drop-hover { box-shadow: 0 0 0 3px var(--lime); z-index: 2; }
+.cell.guide-source { outline: 2px solid #be843c; outline-offset: 1px; }
+.cell.guide-target { outline: 2px dashed #537d5f; outline-offset: 1px; }
+.drag-guide {
+  pointer-events: none; position: absolute; z-index: 5; left: var(--guide-x); top: var(--guide-y);
+  width: clamp(28px, 10vmin, 44px); transform: translate(-42%, -12%);
+}
+.drag-guide svg {
+  width: 100%; fill: #fff8e7; stroke: #5a4274; stroke-width: 1.6; stroke-linejoin: round;
+  filter: drop-shadow(0 2px 2px #442e6366); animation: guide-drag 2.3s ease-in-out infinite;
+}
+.table-area:has(.cell.dragging) .drag-guide { visibility: hidden; }
+@keyframes guide-drag {
+  0%, 100% { opacity: 0; transform: translate(0, 0); }
+  12%, 27% { opacity: 1; transform: translate(0, 0); }
+  68%, 83% { opacity: 1; transform: translate(var(--guide-dx), var(--guide-dy)); }
+  95% { opacity: 0; transform: translate(var(--guide-dx), var(--guide-dy)); }
+}
 .tile {
   --badge-icon: clamp(10px, calc(var(--card-width, 68px) * .26), 21px);
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;

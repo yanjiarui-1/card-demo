@@ -2,6 +2,8 @@
   "use strict";
 
   const english = {
+    "按住图片，拖到同类托盘": "Hold a card and drag it to the matching tray",
+    "按住图片，拖到空的暂存位": "Hold a card and drag it to the empty holding slot",
     "新玩法": "New mechanic", "点击任意处开始": "Tap anywhere to start",
     "冰会封住列顶和候补。每收齐一个托盘，所有冰冻列各融一层。融完后，这一列恢复补牌。": "Ice blocks the top card and reserve. Each completed tray melts one layer from every frozen column. That column refills once it thaws.",
     "把钥匙牌放进同类托盘，就能解开相同编号的锁。双锁要两把钥匙。": "Sort a key card into its matching tray to open locks of that number. A double lock needs both keys.",
