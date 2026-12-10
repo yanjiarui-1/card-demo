@@ -1,0 +1,2094 @@
+(() => {
+  "use strict";
+
+  const R = window.CardRules;
+  const levels = window.CardLevels;
+  const themes = window.CardThemes;
+  const rankStore = window.CardRanking.createStore(() => localStorage, levels.length);
+  const localizedTheme = (index) => window.CardText.themeFor(language, themes[index]);
+  const categoryName = (color) => localizedTheme(stage).items["abcdef".indexOf(color)];
+  const byId = (id) => document.getElementById(id);
+  const board = byId("board");
+  const holding = byId("holding");
+  const result = byId("result");
+  const mechanicIntro = byId("mechanic-intro");
+  const ranking = byId("ranking");
+  const rankVisible = () => !ranking.hidden;
+  const rankGiftPreview = byId("rank-gift-preview");
+  const rankRules = byId("rank-rules");
+  const home = byId("home");
+  const play = byId("play");
+  const picker = byId("level-picker");
+  const settings = byId("settings");
+  const profile = byId("profile");
+  const adDialog = byId("reward-ad");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const mascot = byId("mascot");
+  const mascotRig = byId("mascot-rig");
+  const homeArt = byId("home-art");
+  const sine = "cubic-bezier(.37,0,.63,1)";
+  const circOut = "cubic-bezier(0,.55,.45,1)";
+  const effectsEnabled = () => !motion.matches && typeof Element.prototype.animate === "function";
+  const snowflake = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10.5l4-.9-1-4M20.5 13.5l-4 .9 1 4M6.5 18.5l1-4-4-.9M17.5 5.5l-1 4 4 .9"/></svg>';
+  const lockIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>';
+  const keyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-5-5 3-3m0 6 3-3"/></svg>';
+  const hammerIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 12-8 8-2-2 8-8m-4-4 4-4 8 8-4 4-8-8Zm9 7 2 2 4-4-2-2"/></svg>';
+  const rockGlyph = '<path d="m5 31 5-15 11-7 12 3 8 12 2 10-9 6H13Z" fill="#8390a3" stroke="#c3cddc" stroke-width="1.8" stroke-linejoin="round"/><path d="m10 17 12 4 10-7m-10 7 4 10-12 7m12-7 14 3" fill="none" stroke="#444f66" stroke-width="2" stroke-linejoin="round"/>';
+  const wildGlyph = '<path d="M24 4 29 18 43 24 29 30 24 44 19 30 5 24 19 18Z" fill="currentColor"/><path d="M24 15v18m-9-9h18" stroke="#e9fff4" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="10" r="2" fill="currentColor"/><circle cx="38" cy="38" r="2" fill="currentColor"/>';
+  const carrot = byId("carrot-art").innerHTML.trim();
+  const profileNameInput = byId("profile-name-input");
+  const avatarAtlas = byId("avatar-atlas").content.firstElementChild.getAttribute("src");
+  document.documentElement.style.setProperty("--avatar-atlas", `url("${avatarAtlas}")`);
+  const storageKey = "card-demo:v3:preferences";
+  const runKey = "card-demo:campaign:v1:run";
+  const mechanicKey = "card-demo:campaign:v1:mechanics";
+  const layoutRevision = 2;
+  const initialInventory = { undo: 3, magnet: 2 };
+  const testingInventory = { ...initialInventory };
+  const toolNames = { undo: "撤回", magnet: "吸铁石" };
+  const mechanics = {
+    ice: ["冰冻列", "冰会封住列顶和候补。每收齐一个托盘，所有冰冻列各融一层。融完后，这一列恢复补牌。"],
+    lock: ["锁与钥匙", "把钥匙牌放进同类托盘，就能解开相同编号的锁。双锁要两把钥匙。"],
+    rock: ["石头与锤子", "一把锤子可以敲碎任意一块可操作的石头。石头让出格子，原来的牌仍可归类。"],
+    mystery: ["问号牌", "从问号牌的上、下、左、右归类移走一张牌，或收齐紧邻的托盘，就能翻开问号。"],
+    wild: ["万能牌", "万能牌可以填入任意托盘一格。先看看哪类物品不够，把万能牌留给它。"],
+  };
+  const savedMechanics = readSaved(mechanicKey);
+  const seenMechanics = new Set(Array.isArray(savedMechanics) ? savedMechanics : []);
+  const undoLimit = 3;
+  const avatarChoices = [
+    { name: "团团兔" },
+    { name: "莓果马克杯", theme: 1, art: "a-1" },
+    { name: "草莓", theme: 2, art: "d-1" },
+    { name: "小仙人掌", theme: 16, art: "a" },
+    { name: "橘猫", tile: 0 },
+    { name: "小熊猫", tile: 1 },
+    { name: "柯基", tile: 2 },
+    { name: "小绵羊", tile: 3 },
+    { name: "小刺猬", tile: 4 },
+    { name: "小黄鸭", tile: 5 },
+  ];
+  const animalAvatars = [0, 4, 5, 6, 7, 8, 9];
+  const avatarOrder = [...animalAvatars, 1, 2, 3];
+  const frameChoices = new Map([
+    ["lilac", "丁香"], ["mint", "薄荷"], ["peach", "蜜桃"],
+    ["sky", "晴空"], ["honey", "蜂蜜"], ["berry", "莓果"], ["champion", "冠军头像框"],
+  ]);
+  const normalizeNickname = (name) => typeof name === "string" ? name.trim().slice(0, profileNameInput.maxLength).trimEnd() : "";
+  const saved = loadPreferences();
+  let stage = -1;
+  let testing = false;
+  let pickerTesting = false;
+  let formalRun = readSaved(runKey);
+  let quick = saved.quick === true;
+  let sound = saved.sound !== false;
+  let music = saved.music === true;
+  let vibration = saved.vibration === true;
+  let language = saved.language === "en" ? "en" : "zh-CN";
+  const t = (phrase, ...values) => window.CardText.translate(language, phrase, values);
+  let avatar = Number.isInteger(saved.avatar) && avatarChoices[saved.avatar] ? saved.avatar : 0;
+  let avatarFrame = frameChoices.has(saved.avatarFrame) && (saved.avatarFrame !== "champion" || formalRun?.championFrame)
+    ? saved.avatarFrame : "lilac";
+  let nickname = normalizeNickname(saved.nickname);
+  let profileDraft;
+  let state;
+  let starCapacity;
+  let stars;
+  let winReward;
+  let itemArt;
+  let selected = null;
+  let cellElements = new Map();
+  let busy = false;
+  let round = 0;
+  let drag = null;
+  let wildUndo = null;
+  let inventory;
+  let undoHistory;
+  let hint = null;
+  let magnetArmed = false;
+  let adTimer;
+  let skipPointerClickUntil = 0;
+  let audio;
+  let musicTrack;
+  let musicSource;
+  let displayedRankEnd;
+  let dismissedRankEnd;
+  let boardShake;
+  let clutchShown = false;
+  let clutchTimer;
+  let mascotCycles = 0;
+  const roundStatus = () => stars <= 0 ? "carrots" : R.status(state);
+  const staticText = Array.from(document.querySelectorAll("[data-i18n]"), (el) => [el, el.textContent]);
+  const staticLabels = Array.from(document.querySelectorAll("[data-i18n-label]"), (el) => [el, el.getAttribute("aria-label")]);
+
+  function runEffect(element, frames, timing, cleanup) {
+    if (!effectsEnabled()) {
+      cleanup?.();
+      return;
+    }
+    const animation = element.animate(frames, timing);
+    if (cleanup) animation.finished.then(cleanup, cleanup);
+    return animation;
+  }
+
+  function sparkBurst(parent, count, { delay = 0, distance = 34, duration = 520, stars = false } = {}) {
+    if (!effectsEnabled()) return;
+    const colors = ["#ecab54", "#aa86c1", "#79a983", "#de897b", "#f4c773"];
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.4;
+      const radius = distance * (.48 + (i % 5) * .13);
+      const flight = `${Math.cos(angle) * radius}px,${Math.sin(angle) * radius}px`;
+      const spark = document.createElement("i");
+      spark.className = stars ? "dust-spark sort-spark" : "dust-spark";
+      spark.setAttribute("aria-hidden", "true");
+      spark.style.setProperty("--spark-color", stars ? ["#fff8c3", "#f7bc4e", "#fff6d8"][i % 3] : colors[i % colors.length]);
+      spark.style.setProperty("--spark-size", `${stars ? 5 + i % 5 : 3 + i % 5}px`);
+      parent.append(spark);
+      runEffect(spark, [
+        { opacity: 0, transform: "scale(.2)" },
+        { opacity: 1, offset: .18 },
+        { opacity: 0, transform: `translate(${flight}) rotate(${90 + i * 17}deg) scale(.5)` },
+      ], { duration, delay: delay + (i % 5) * 13, fill: "backwards", easing: circOut }, () => spark.remove());
+    }
+  }
+
+  function traceCell(element, kind, duration, delay = 0) {
+    if (!effectsEnabled()) return;
+    element.querySelector(".cell-trace")?.remove();
+    const trace = document.createElement("span");
+    trace.className = `cell-trace ${kind}`;
+    trace.setAttribute("aria-hidden", "true");
+    element.append(trace);
+    runEffect(trace, [{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 0 }],
+      { duration, delay, fill: "backwards", easing: "ease-out" }, () => trace.remove());
+  }
+
+  function showPlacementError(target) {
+    boardShake?.cancel();
+    boardShake = runEffect(board, [[0, 0], [50, 8], [100, -8], [140, 5], [180, -5], [210, 0]]
+      .map(([at, dx]) => ({ offset: at / 210, transform: `translateX(${dx}px)` })), 210);
+    traceCell(target, "error", 1100, 67);
+    target.querySelector(".sort-wrong")?.remove();
+    const mark = document.createElement("span");
+    mark.className = "sort-wrong";
+    mark.setAttribute("aria-hidden", "true");
+    mark.append(document.createElement("i"), document.createElement("i"));
+    target.append(mark);
+    if (!effectsEnabled()) {
+      setTimeout(() => mark.remove(), 650);
+      return;
+    }
+    for (const [i, stroke] of [...mark.children].entries()) {
+      runEffect(stroke, [{ scale: "0 1" }, { scale: "1 1" }],
+        { duration: i ? 127 : 98, delay: i ? 166 : 68, fill: "both", easing: circOut });
+    }
+    runEffect(mark, [{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: 0 }],
+      { duration: 490, fill: "both" }, () => mark.remove());
+  }
+
+  function showClutch(label) {
+    if (clutchShown) return;
+    clutchShown = true;
+    const badge = byId("clutch-note");
+    badge.textContent = `👍  ${label}`;
+    badge.hidden = false;
+    runEffect(badge, [
+      { transform: "translateY(10px) scale(.76)", opacity: .1 },
+      { transform: "translateY(-3px) scale(1.08)", opacity: 1, offset: .18 },
+      { transform: "translateY(0) scale(1)", opacity: 1, offset: .82 },
+      { transform: "translateY(-9px) scale(.96)", opacity: 0 },
+    ], { duration: 1250, easing: circOut });
+    clearTimeout(clutchTimer);
+    clutchTimer = setTimeout(() => { badge.hidden = true; }, 1250);
+  }
+
+  function readSaved(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch {
+      return null;
+    }
+  }
+
+  function loadPreferences() {
+    return readSaved(storageKey) ?? readSaved("card-demo:v2") ?? readSaved("card-demo:v1") ?? {};
+  }
+
+  function saveLocal(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Play remains available when browser storage is disabled.
+    }
+  }
+
+  function syncInventory() {
+    if (testing) return;
+    const latest = readSaved(runKey)?.inventory;
+    if (latest) Object.assign(inventory, latest);
+  }
+
+  function saveRun(stockChanged = false) {
+    if (testing || stage !== rankStore.progress().cleared) return;
+    if (!stockChanged) syncInventory();
+    formalRun = { ...(readSaved(runKey) ?? formalRun), layoutRevision, stage, state, stars, wildUndo, inventory, undoHistory };
+    saveLocal(runKey, formalRun);
+  }
+
+  function saveSettings() {
+    saveLocal(storageKey, { quick, sound, music, vibration, language, avatar, avatarFrame, nickname });
+  }
+
+  function showHome() {
+    cancelDrag();
+    round++;
+    busy = false;
+    clearTimeout(clutchTimer);
+    byId("clutch-note").hidden = true;
+    play.hidden = true;
+    ranking.hidden = true;
+    home.hidden = false;
+    renderHome();
+    mascotCycles = 0;
+    homeArt.dataset.motion = motion.matches ? "idle" : "enter";
+    byId("home-title").focus({ preventScroll: true });
+    refreshRankCountdown();
+  }
+
+  function renderHome() {
+    const { cleared } = rankStore.progress();
+    const finished = cleared === levels.length;
+    byId("resume").disabled = finished;
+    byId("resume").textContent = finished ? t("全部通关") :
+      t(cleared || formalRun?.stage === cleared ? "继续第 {0} 关" : "开始第 {0} 关", cleared + 1);
+    byId("home-levels").hidden = !finished;
+  }
+
+  function themeImage(theme, art) {
+    return window.CardThemeAssets?.[theme]?.[art] ?? `themes/${theme}/${art}.webp`;
+  }
+
+  function drawAvatar(portrait, index, frame) {
+    const { theme, art, tile } = avatarChoices[index];
+    const face = document.createElement("span");
+    face.className = "avatar-art";
+    if (tile !== undefined) {
+      face.classList.add("animal-portrait");
+      face.style.backgroundPosition = `${(tile % 3) * 50}% ${Math.floor(tile / 3) * 100}%`;
+    } else {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.draggable = false;
+      image.src = theme === undefined ? mascot.getAttribute("src") : themeImage(themes[theme].id, art);
+      face.append(image);
+    }
+    portrait.classList.add("avatar-portrait");
+    portrait.setAttribute("aria-hidden", "true");
+    if (frame) portrait.dataset.frame = frame;
+    portrait.replaceChildren(face);
+  }
+
+  function updateHomeAvatar() {
+    drawAvatar(byId("home-avatar"), avatar, avatarFrame);
+    byId("open-profile").setAttribute("aria-label", t("个人资料，{0}", nickname || t("你")));
+  }
+
+  function profileChoice(name, index, frame, selected, choose) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "profile-choice";
+    button.setAttribute("aria-pressed", selected);
+    const portrait = document.createElement("span");
+    drawAvatar(portrait, index, frame);
+    button.append(portrait, t(name));
+    button.addEventListener("click", () => {
+      button.parentElement.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", "true");
+      choose();
+      drawAvatar(byId("profile-avatar"), profileDraft.avatar, profileDraft.frame);
+      updateProfileName();
+    });
+    return button;
+  }
+
+  function updateProfileName() {
+    const name = normalizeNickname(profileNameInput.value);
+    byId("profile-name").textContent = name || t("你");
+    byId("profile-save").disabled = profileDraft.avatar === avatar && profileDraft.frame === avatarFrame && name === nickname;
+  }
+
+  function showProfileTab(frames) {
+    byId("profile-tab-avatar").setAttribute("aria-pressed", !frames);
+    byId("profile-tab-frame").setAttribute("aria-pressed", frames);
+    byId("avatars").hidden = frames;
+    const grid = byId("avatar-frames");
+    grid.hidden = !frames;
+    if (!frames) return;
+    const choices = [...frameChoices].filter(([frame]) => frame !== "champion" || (readSaved(runKey) ?? formalRun)?.championFrame);
+    grid.replaceChildren(...choices.map(([frame, name]) =>
+      profileChoice(name, profileDraft.avatar, frame, frame === profileDraft.frame, () => { profileDraft.frame = frame; })));
+  }
+
+  function openProfile() {
+    profileDraft = { avatar, frame: avatarFrame };
+    profileNameInput.hidden = true;
+    profileNameInput.value = nickname;
+    profileNameInput.placeholder = t("你");
+    byId("profile-name").hidden = false;
+    byId("profile-edit-name").hidden = false;
+    const grid = byId("avatars");
+    grid.replaceChildren(...avatarOrder.map((index) => profileChoice(avatarChoices[index].name, index, "lilac", index === avatar,
+      () => { profileDraft.avatar = index; })));
+    grid.scrollTop = 0;
+    showProfileTab(false);
+    drawAvatar(byId("profile-avatar"), avatar, avatarFrame);
+    updateProfileName();
+    profile.showModal();
+  }
+
+  function withHoldingSlots(snapshot) {
+    if (snapshot.held.length === 4 && Number.isInteger(snapshot.lockedHolding)) return snapshot;
+    return { ...snapshot, held: Array.from({ length: 4 }, (_, i) => snapshot.held[i] ?? null), lockedHolding: 0b1100 };
+  }
+
+  function assignItemArt(variants) {
+    const images = new Map();
+    const cards = [...state.grid, ...state.queues].flat();
+    for (const [color, appearances] of Object.entries(variants)) {
+      const group = cards.filter((card) => card?.color === color && !card.cap);
+      // Some wildcard levels provide only one ordinary item of a category.
+      const offset = testing && group.length === 1 ? round - 1 : 0;
+      group.forEach((card, i) => images.set(card.id, appearances[(offset + i) % appearances.length]));
+    }
+    return images;
+  }
+
+  function makeTile(card) {
+    const el = document.createElement("span");
+    el.className = card.faceDown ? "tile mystery" : card.rockGroup ? "tile rock" :
+      card.cap ? "tile tray" : card.wild ? "tile wild" : "tile";
+    el.dataset.cardId = card.id;
+    el.setAttribute("aria-hidden", "true");
+    if (card.faceDown) {
+      el.innerHTML = '<span class="mystery-mark">?</span>';
+      return el;
+    }
+    const theme = themes[stage];
+    if (card.cap) {
+      const name = document.createElement("span");
+      name.className = "tray-name";
+      name.textContent = categoryName(card.color);
+      const count = document.createElement("span");
+      count.className = "tray-count";
+      count.textContent = `${card.count}/${card.cap}`;
+      el.append(name, count);
+    } else if (card.color) {
+      el.classList.add("themed");
+      const image = document.createElement("img");
+      image.className = "theme-image";
+      image.alt = "";
+      image.draggable = false;
+      const art = itemArt.get(card.id);
+      image.src = themeImage(theme.id, art?.split("-")[0] === card.color ? art : card.color);
+      el.append(image);
+    } else {
+      const glyph = card.rockGroup ? rockGlyph : wildGlyph;
+      el.innerHTML = `<svg class="glyph" viewBox="0 0 48 48">${glyph}</svg>`;
+    }
+    const lockIds = R.lockGroups(card);
+    if (lockIds.length) el.dataset.lockGroups = lockIds.join(" ");
+    const locks = R.locksRemaining(state, card);
+    if (locks.length || card.keyGroup || card.hammerGroup) {
+      const strip = document.createElement("span");
+      strip.className = "card-badges";
+      const groups = locks.length ? locks : [card.keyGroup || 0];
+      const icon = locks.length ? lockIcon : card.hammerGroup ? hammerIcon : keyIcon;
+      for (const group of groups) {
+        const badge = document.createElement("span");
+        badge.className = `lock-key-badge${card.hammerGroup ? " rock-tool-badge" : ""}`;
+        if (group) badge.dataset.group = group;
+        badge.innerHTML = group ? `${icon}<b>${group}</b>` : icon;
+        strip.append(badge);
+      }
+      el.append(strip);
+    }
+    return el;
+  }
+
+  function makeFrost(layers) {
+    const frost = document.createElement("span");
+    frost.className = "frost";
+    frost.setAttribute("aria-hidden", "true");
+    frost.innerHTML = `<span class="frost-count">${snowflake}<b>${layers}</b></span>`;
+    return frost;
+  }
+
+  const keyFor = (at) => at.zone === "hold" ? `h${at.slot}` : `c${at.col}r${at.row}`;
+  const labelFor = (at) => at.zone === "hold" ? t("暂存位 {0}", at.slot + 1) : t("第 {0} 列，距底 {1} 格", at.col + 1, at.row + 1);
+  const rockCache = (at) => at.zone === "board" && R.get(state, at)?.rockGroup && state.queues[at.col][0]?.hammerGroup;
+
+  function makeCell(at, parent) {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.className = "cell";
+    const key = keyFor(at);
+    element.dataset.cell = key;
+    element.addEventListener("click", (event) => {
+      if (event.detail > 0 && performance.now() < skipPointerClickUntil) return;
+      pick(at);
+    });
+    parent.append(element);
+    cellElements.set(key, { at, element });
+  }
+
+  function drawLevelPicker() {
+    const chooser = byId("levels");
+    const { cleared } = rankStore.progress();
+    chooser.replaceChildren();
+    let title;
+    let row;
+    levels.forEach((level, i) => {
+      if (level.chapter !== title) {
+        title = level.chapter;
+        const group = document.createElement("section");
+        group.className = "level-group";
+        const heading = document.createElement("h3");
+        heading.textContent = t(title);
+        row = document.createElement("div");
+        row.className = "level-buttons";
+        group.append(heading, row);
+        chooser.append(group);
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "level-button";
+      button.textContent = String(i + 1).padStart(2, "0");
+      const levelName = window.CardText.levelTitle(language, i, level.name);
+      button.title = `${localizedTheme(i).name} · ${levelName} · ${t("{0} 行 × {1} 列", level.rows, level.grid.length)}`;
+      button.dataset.difficulty = level.difficulty || "";
+      const detail = i < cleared ? t("已通关") : i > cleared && !pickerTesting ? t("未解锁") : "";
+      const label = `${t("第 {0} 关", i + 1)} ${levelName}`;
+      button.setAttribute("aria-label", [label, level.difficulty, detail].filter(Boolean).join(language === "en" ? ", " : "，"));
+      if (i === stage) button.setAttribute("aria-current", "step");
+      button.dataset.cleared = i < cleared;
+      button.disabled = !pickerTesting && i !== cleared;
+      button.addEventListener("click", () => loadLevel(i, pickerTesting));
+      row.append(button);
+    });
+    byId("finished-count").textContent = t("已通关 {0} / {1}", cleared, levels.length);
+    byId("test-toggle").setAttribute("aria-pressed", pickerTesting);
+    byId("picker-description").textContent = t(pickerTesting ? "可试玩任意关卡，成绩不计入正式进度或排行榜。" : "按顺序解锁，已通关的关卡不可重玩。");
+  }
+
+  function openPicker() {
+    if (busy) return;
+    pickerTesting = home.hidden ? testing : rankStore.progress().cleared === levels.length;
+    drawLevelPicker();
+    picker.showModal();
+    const current = picker.querySelector('[aria-current="step"]:not(:disabled)');
+    if (current) byId("levels").scrollTop = current.offsetTop - 36;
+  }
+
+  function buildBoard() {
+    cellElements = new Map();
+    board.replaceChildren();
+    holding.replaceChildren();
+    byId("playfield").style.setProperty("--cols", state.grid.length);
+    byId("playfield").style.setProperty("--rows", state.rows);
+    for (let row = state.rows - 1; row >= 0; row--) {
+      state.grid.forEach((_, col) => makeCell(R.board(col, row), board));
+    }
+    state.held.forEach((_, i) => makeCell(R.hold(i), holding));
+  }
+
+  function render() {
+    for (const { at, element } of cellElements.values()) {
+      if (at.zone === "hold" && R.isHoldLocked(state, at.slot)) {
+        element.dataset.type = "ad-slot";
+        element.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>';
+        element.setAttribute("aria-label", t("看广告解锁暂存位 {0}", at.slot + 1));
+        continue;
+      }
+      const card = R.get(state, at);
+      const layers = R.iceAt(state, at);
+      const locks = card?.faceDown ? [] : R.locksRemaining(state, card);
+      const locked = locks.length > 0;
+      element.dataset.type = layers ? "frozen" : card?.faceDown ? "mystery" : locked ? "locked" : !card ? "empty"
+        : card.rockGroup ? "rock" : card.cap ? "tray" : "item";
+      element.replaceChildren(...(card ? [makeTile(card)] : []));
+      if (layers) element.append(makeFrost(layers));
+      const cache = rockCache(at);
+      if (cache) {
+        const marker = document.createElement("span");
+        marker.className = "rock-cache";
+        marker.setAttribute("aria-hidden", "true");
+        marker.innerHTML = hammerIcon;
+        element.append(marker);
+      }
+      const description = !card ? t("空位") : card.faceDown ? t("问号牌，类别隐藏") : card.rockGroup ? t("石头") : card.wild ? t("万能牌") : card.cap
+        ? t("{0}托盘，{1}/{2}", categoryName(card.color), card.count, card.cap) : categoryName(card.color);
+      const effects = [
+        layers ? t("冰冻 {0} 层", layers) : "",
+        ...locks.map((group) => t("{0} 号锁", group)),
+        !card?.faceDown && card?.keyGroup ? t("{0} 号钥匙", card.keyGroup) : "",
+        !card?.faceDown && card?.hammerGroup ? t("带锤子") : "",
+        cache ? t("石缝下有锤子") : "",
+      ].filter(Boolean);
+      element.setAttribute("aria-label", [labelFor(at), description, ...effects].join(language === "en" ? ", " : "，"));
+    }
+    byId("reserve").replaceChildren(...state.queues.map((queue, col) => {
+      const el = document.createElement("div");
+      const frozen = state.ice?.[col] > 0;
+      el.className = `reserve-stack${queue.length ? "" : " empty"}${frozen ? " frozen" : ""}`;
+      for (let i = 0; i < Math.min(queue.length, 3); i++) {
+        const back = document.createElement("span");
+        back.className = "reserve-card card-back";
+        back.style.setProperty("--layer", i);
+        back.setAttribute("aria-hidden", "true");
+        el.append(back);
+      }
+      if (frozen) {
+        const badge = document.createElement("span");
+        badge.className = "reserve-frost";
+        badge.setAttribute("aria-hidden", "true");
+        badge.innerHTML = snowflake;
+        el.append(badge);
+      }
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", `${t(queue.length ? "第 {0} 列有候补牌" : "第 {0} 列候补已空", col + 1)}${frozen ? ` · ${t("冰冻期间暂停补牌")}` : ""}`);
+      return el;
+    }));
+    byId("steps").textContent = state.steps;
+    byId("step-meter").classList.toggle("low", state.steps <= 3);
+    byId("step-meter").setAttribute("aria-label", t("剩余 {0} 步", state.steps));
+    renderStarMeter();
+    renderSelection();
+  }
+
+  function drawCarrots(meter, label) {
+    meter.innerHTML = carrot.repeat(starCapacity);
+    for (const icon of Array.from(meter.children).slice(stars)) icon.classList.add("carrot-lost");
+    meter.setAttribute("aria-label", label);
+  }
+
+  function renderStarMeter() {
+    drawCarrots(byId("star-meter"), t("本关剩余 {0} / {1} 根胡萝卜", stars, starCapacity));
+  }
+
+  function loseStar() {
+    if (stars === 0) return "胡萝卜已用完";
+    stars--;
+    renderStarMeter();
+    runEffect(byId("star-meter").children[stars], [
+      { opacity: 1, transform: "scale(1.16)" },
+      { transform: "translateY(3px) scale(.84)", offset: .55 },
+      { transform: "scale(1)" },
+    ], { duration: 306, easing: sine });
+    return "−1 根胡萝卜";
+  }
+
+  function renderSelection() {
+    const choices = selected ? new Set(R.options(state, selected).map(keyFor)) : new Set();
+    for (const [key, { at, element }] of cellElements) {
+      const active = Boolean(R.same(at, selected));
+      const isSource = Boolean(hint && R.same(at, hint.from));
+      const isTarget = Boolean(hint && R.same(at, hint.to));
+      const highlighted = isSource || isTarget;
+      const glow = element.querySelector(".hint-glow");
+      const opacity = !highlighted && glow && getComputedStyle(glow).opacity;
+      element.classList.toggle("selected", active);
+      element.classList.toggle("can-drop", choices.has(key) && !R.get(state, at)?.cap);
+      element.classList.toggle("hint-source", isSource);
+      element.classList.toggle("hint-target", isTarget);
+      if (highlighted && !glow) {
+        const layer = document.createElement("span");
+        layer.className = "hint-glow";
+        layer.setAttribute("aria-hidden", "true");
+        element.append(layer);
+      } else if (!highlighted && glow) {
+        glow.classList.remove("hint-glow");
+        glow.classList.add("hint-glow-exit");
+        runEffect(glow, [{ opacity }, { opacity: 0 }], { duration: 120, fill: "both" }, () => glow.remove());
+      }
+      if (element.dataset.type === "item") element.setAttribute("aria-pressed", active);
+      else element.removeAttribute("aria-pressed");
+    }
+    renderProps();
+  }
+
+  function renderProps() {
+    byId("prop-hint").setAttribute("aria-label", t("提示，观看广告使用"));
+    for (const [name, label] of Object.entries(toolNames)) {
+      const count = inventory[name];
+      const badge = byId(`${name}-count`);
+      const button = byId(`prop-${name}`);
+      badge.textContent = count || "▶";
+      badge.classList.toggle("prop-ad", count === 0);
+      button.setAttribute("aria-label", count ? t("{0}，库存 {1}", t(label), count) : t("{0}，看广告补充", t(label)));
+      button.disabled = count > 0 && name === "undo" && !undoHistory.length;
+    }
+    byId("prop-magnet").setAttribute("aria-pressed", magnetArmed);
+  }
+
+  function setFeedback(message, tone = "") {
+    byId("feedback").textContent = message;
+    byId("feedback").dataset.tone = tone;
+  }
+
+  function updateControls() {
+    byId("quick-tap").setAttribute("aria-pressed", quick);
+    byId("sound").setAttribute("aria-pressed", sound);
+    byId("music").setAttribute("aria-pressed", music);
+    byId("vibration").setAttribute("aria-pressed", vibration);
+    byId("current-language").textContent = language === "en" ? "English" : "简体中文";
+    for (const button of settings.querySelectorAll("[data-language]")) {
+      button.setAttribute("aria-pressed", button.dataset.language === language);
+    }
+  }
+
+  function refreshLanguage() {
+    document.documentElement.lang = language;
+    for (const [element, original] of staticText) element.textContent = t(original);
+    for (const [element, original] of staticLabels) element.setAttribute("aria-label", t(original));
+    updateHomeAvatar();
+    updateControls();
+    renderHome();
+    renderRankCountdown(rankStore.timing());
+    if (!play.hidden) {
+      updateStageTag();
+      render();
+      setFeedback("");
+    }
+  }
+
+  function showSettingsPanel(panel = "settings-main") {
+    const titles = { "settings-main": "设置", "language-panel": "语言", "help-panel": "如何玩", "restart-panel": "重新开始" };
+    for (const id of Object.keys(titles)) byId(id).hidden = id !== panel;
+    byId("settings-title").textContent = t(titles[panel]);
+    if (settings.open) byId(panel).querySelector("button")?.focus({ preventScroll: true });
+  }
+
+  function openSettings() {
+    if (busy) return;
+    cancelDrag();
+    if (!play.hidden) {
+      selected = null;
+      hint = null;
+      magnetArmed = false;
+      renderSelection();
+      setFeedback("");
+    }
+    byId("settings-actions").hidden = play.hidden;
+    showSettingsPanel();
+    settings.showModal();
+  }
+
+  function updateStageTag() {
+    byId("stage-tag").textContent = [testing ? t("测试") : "", localizedTheme(stage).name, levels[stage].difficulty]
+      .filter(Boolean).join(" · ");
+  }
+
+  function loadLevel(index, isTest = false, retry = false) {
+    if (!levels[index] || (!isTest && index !== rankStore.progress().cleared)) return;
+    if (picker.open) picker.close();
+    if (!play.hidden && !isTest && !testing && stage === index && !retry) return;
+    round++;
+    cancelDrag();
+    clutchShown = false;
+    clearTimeout(clutchTimer);
+    byId("clutch-note").hidden = true;
+    if (result.open) result.close();
+    busy = false;
+    selected = null;
+    wildUndo = null;
+    hint = null;
+    magnetArmed = false;
+    undoHistory = [];
+    stage = index;
+    testing = isTest;
+    const level = levels[stage];
+    state = withHoldingSlots(R.prepare(level));
+    starCapacity = window.CardRanking.starLimit(level.difficulty);
+    stars = starCapacity;
+    winReward = null;
+    itemArt = assignItemArt(themes[stage].variants);
+    if (!testing) formalRun = readSaved(runKey) ?? formalRun;
+    inventory = testing ? testingInventory : { ...initialInventory, ...formalRun?.inventory };
+    const compatibleRun = formalRun?.layoutRevision === layoutRevision && formalRun.stage === stage && formalRun.state;
+    if (!testing && !retry && compatibleRun) {
+      ({ state, stars, wildUndo } = formalRun);
+      state = withHoldingSlots(state);
+      undoHistory = formalRun.undoHistory ?? [];
+    }
+    updateStageTag();
+    byId("stage-name").textContent = `LEVEL ${stage + 1}`;
+    home.hidden = true;
+    play.hidden = false;
+    buildBoard();
+    render();
+    setFeedback("");
+    saveRun();
+    if (roundStatus() === "active" && !retry && level.intro && (testing || !seenMechanics.has(level.intro))) {
+      showMechanicIntro(level.intro);
+    } else {
+      startPlay();
+    }
+  }
+
+  function startPlay() {
+    playBoardEntry();
+    byId("stage-name").focus({ preventScroll: true });
+    const status = roundStatus();
+    if (status !== "active") showResult(status);
+  }
+
+  function showMechanicIntro(key) {
+    const [title, description] = mechanics[key];
+    byId("mechanic-title").textContent = t(title);
+    byId("mechanic-description").textContent = t(description);
+    const art = byId("mechanic-art");
+    const tokens = {
+      ice: [["ice", snowflake]],
+      lock: [["lock", lockIcon], ["key", keyIcon]],
+      rock: [["rock", makeTile({ rockGroup: 1 }).querySelector(".glyph").outerHTML], ["hammer", hammerIcon]],
+      mystery: [["mystery", "<strong>?</strong>"]],
+      wild: [["wild", makeTile({ wild: true }).innerHTML]],
+    };
+    art.replaceChildren(...tokens[key].map(([kind, graphic]) => {
+      const token = document.createElement("span");
+      token.className = `mechanic-token mechanic-${kind}`;
+      token.innerHTML = graphic;
+      return token;
+    }));
+    mechanicIntro.dataset.mechanic = key;
+    mechanicIntro.showModal();
+    byId("mechanic-continue").focus({ preventScroll: true });
+    sparkBurst(art, 14, { stars: true, delay: 140, distance: 92, duration: 850 });
+  }
+
+  function playBoardEntry() {
+    if (!effectsEnabled()) return;
+    const panel = board.parentElement;
+    for (const animation of panel.getAnimations()) animation.cancel();
+    runEffect(panel, [{ opacity: 0 }, { opacity: 1 }], 450);
+    runEffect(panel, [{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 480, easing: circOut });
+    for (const { at, element } of cellElements.values()) {
+      if (at.zone !== "board") continue;
+      const delay = 180 + 40 * (at.col + state.rows - 1 - at.row);
+      runEffect(element, [{ opacity: 0 }, { opacity: 1 }], { delay, duration: 400, fill: "backwards" });
+      runEffect(element, [
+        { transform: "scale(0)", easing: circOut },
+        { transform: "scale(1.1)", offset: .293 },
+        { transform: "scale(1)" },
+      ], { delay, duration: 1000, fill: "backwards", easing: "ease-out" });
+    }
+  }
+
+  function autoTarget(at) {
+    const options = R.options(state, at);
+    const first = (kind) => options.find((to) => R.check(state, at, to).kind === kind &&
+      (kind !== "hold" || at.zone !== "hold"));
+    return first("strike") || first("merge") || first("hold") || options.find((to) =>
+      to.zone === "board" && !R.get(state, to) && (at.zone === "hold" || at.col !== to.col)) ||
+      first("relocate");
+  }
+
+  function pick(at) {
+    if (busy || mechanicIntro.open || roundStatus() !== "active") return;
+    if (at.zone === "hold" && R.isHoldLocked(state, at.slot)) {
+      openSlotAd(at.slot);
+      return;
+    }
+    if (magnetArmed) {
+      useMagnet(at);
+      return;
+    }
+    const card = R.get(state, at);
+    const frost = R.iceAt(state, at);
+    if (card?.faceDown) {
+      setFeedback(t("归类移走上下左右的邻牌，就能翻开这张问号牌"), "warn");
+      return;
+    }
+    if (frost) {
+      setFeedback(t("这一列还冻着，再收齐 {0} 类即可解冻", frost), "warn");
+      return;
+    }
+    if (R.isLocked(state, card)) {
+      const keys = R.locksRemaining(state, card);
+      setFeedback(t(keys.length > 1 ? "需要 {0} 和 {1} 号钥匙" : "先把 {0} 号钥匙归入同类托盘", ...keys), "warn");
+      return;
+    }
+    if (selected && tryPlacement(selected, at)) return;
+    if (card?.rockGroup) {
+      setFeedback(t(rockCache(at) ? "石缝露出锤柄，敲开会带出另一把锤子" : "把带锤子的牌移到石头上"), "warn");
+      return;
+    }
+    if (R.same(selected, at)) {
+      selected = null;
+      setFeedback("");
+    } else if (card && !card.cap) {
+      const options = R.options(state, at);
+      const needsChoice = card.hammerGroup && options.filter((to) => R.check(state, at, to).kind === "strike").length > 1;
+      if (quick && !card.wild && !needsChoice) {
+        const target = autoTarget(at);
+        if (target) {
+          move(at, target);
+          return;
+        }
+      }
+      selected = at;
+      const hint = card.wild ? t("选择一个托盘，万能牌会填入一格")
+        : card.hammerGroup ? t("选一块石头敲开") : "";
+      setFeedback(options.length ? hint : t("这张牌暂时没有去处"));
+    } else if (selected) {
+      const hammer = R.get(state, selected)?.hammerGroup;
+      setFeedback(hammer && card?.cap ? t("先敲碎一块石头，再把这张牌归类")
+        : card?.cap ? t("找同一类物件的托盘") : t("这个位置不能落牌"), "warn");
+    } else if (card?.cap) {
+      setFeedback(t("先选一张{0}，再放入这个托盘", categoryName(card.color)));
+    }
+    renderSelection();
+  }
+
+  function tryPlacement(from, to) {
+    if (busy || mechanicIntro.open || roundStatus() !== "active") return false;
+    const action = R.placement(state, from, to);
+    if (!action) return false;
+    if (action.kind === "wrongTray") {
+      const target = cellElements.get(keyFor(to)).element;
+      const penalty = loseStar();
+      saveRun();
+      showPlacementError(target);
+      playTone("wrong");
+      setFeedback(t("托盘类别不匹配 · {0}", t(penalty)), "warn");
+      pulse(28);
+      if (!stars) {
+        busy = true;
+        selected = null;
+        hint = null;
+        renderSelection();
+        settleAfterMove(effectsEnabled() ? 490 : 0);
+      }
+    } else {
+      move(from, to);
+    }
+    return true;
+  }
+
+  function useHint() {
+    if (busy || roundStatus() !== "active") return;
+    const priorities = { strike: 0, merge: 1, hold: 2, relocate: 3 };
+    const choices = R.actions(state).map((move) => ({ ...move, kind: R.check(state, move.from, move.to).kind }));
+    choices.sort((a, b) => priorities[a.kind] - priorities[b.kind] ||
+      Number(Boolean(b.kind === "strike" && rockCache(b.to))) - Number(Boolean(a.kind === "strike" && rockCache(a.to))));
+    const suggestion = choices.find(({ from, to }) =>
+      !R.get(state, from).wild || !R.apply(state, from, to)?.next.wildShortage);
+    if (!suggestion) {
+      setFeedback(t("暂时找不到合适的提示"), "warn");
+      return;
+    }
+    openRewardAd(t("使用提示"), t("观看模拟广告，显示一组可行操作。"), () => {
+      selected = null;
+      magnetArmed = false;
+      hint = suggestion;
+      renderSelection();
+      setFeedback(t("把标记 ① 的牌移到 ②"), "ok");
+      playToolCue("hint");
+    });
+  }
+
+  function rememberMove() {
+    undoHistory = [...undoHistory.slice(1 - undoLimit), state];
+  }
+
+  function playToolCue(name) {
+    const icon = byId(`prop-${name}`).querySelector(".prop-art");
+    const rotation = name === "undo" ? -20 : name === "magnet" ? 15 : 0;
+    runEffect(icon, [
+      { transform: "scale(.7)" },
+      { transform: `scale(1.15) rotate(${rotation}deg)`, offset: 150 / 350, easing: sine },
+      { transform: "scale(1) rotate(0deg)" },
+    ], { duration: 350, easing: sine });
+    runEffect(byId("feedback"), [
+      { opacity: .25, transform: "scale(.7)" },
+      { opacity: 1, transform: "scale(1.05)", offset: 150 / 350, easing: sine },
+      { opacity: 1, transform: "scale(1)" },
+    ], { duration: 350, easing: sine });
+  }
+
+  function useUndo() {
+    if (busy || roundStatus() !== "active") return;
+    syncInventory();
+    if (!inventory.undo) {
+      openRefillAd("undo");
+      return;
+    }
+    if (!undoHistory.length) return;
+    const previous = undoHistory.pop();
+    const positions = spritePositions();
+    inventory.undo--;
+    state = { ...previous, lockedHolding: state.lockedHolding };
+    selected = null;
+    hint = null;
+    magnetArmed = false;
+    wildUndo = null;
+    if (result.open) result.close();
+    saveRun(true);
+    render();
+    setFeedback(t("已撤回上一次移动"), "ok");
+    playToolCue("undo");
+    busy = true;
+    settleAfterMove(animateMove(positions, { action: { kind: "undo" }, refill: [], thawed: [], revealed: [] }));
+  }
+
+  function toggleMagnet() {
+    if (busy || roundStatus() !== "active") return;
+    syncInventory();
+    if (!inventory.magnet) {
+      openRefillAd("magnet");
+      return;
+    }
+    magnetArmed = !magnetArmed;
+    hint = null;
+    selected = null;
+    renderSelection();
+    setFeedback(magnetArmed ? t("选择一个托盘，吸入当前可归类的同类牌") : "");
+    if (magnetArmed) playToolCue("magnet");
+  }
+
+  function useMagnet(at) {
+    syncInventory();
+    if (!inventory.magnet) {
+      magnetArmed = false;
+      renderProps();
+      openRefillAd("magnet");
+      return;
+    }
+    const outcome = R.magnet(state, at);
+    if (!outcome) {
+      setFeedback(t("选择有同类牌可吸入的托盘"), "warn");
+      return;
+    }
+    const previous = spritePositions();
+    const { merges } = outcome;
+    const last = merges[merges.length - 1];
+    rememberMove();
+    busy = true;
+    inventory.magnet--;
+    magnetArmed = false;
+    state = outcome.next;
+    saveRun(true);
+    render();
+    const effects = {
+      ...last,
+      action: { kind: "magnet" },
+      pieces: merges.map((merge) => merge.piece),
+      refill: merges.flatMap((merge) => merge.refill),
+      thawed: merges.flatMap((merge) => merge.thawed),
+      revealed: merges.flatMap((merge) => merge.revealed),
+      unlockedGroups: merges.map((merge) => merge.unlocked).filter(Boolean),
+    };
+    const animationTime = animateMove(previous, effects, cellElements.get(keyFor(at)).element);
+    playTone("complete");
+    pulse(15);
+    setFeedback(t("已吸入 {0} 张{1}", merges.length, categoryName(last.target.color)), "ok");
+    playToolCue("magnet");
+    settleAfterMove(animationTime);
+  }
+
+  function openSlotAd(slot) {
+    cancelDrag();
+    magnetArmed = false;
+    hint = null;
+    selected = null;
+    renderSelection();
+    openRewardAd(t("解锁暂存位"), t("观看模拟广告，解锁第 {0} 个暂存位。本局有效。", slot + 1), () => {
+      state = { ...state, lockedHolding: state.lockedHolding & ~(1 << slot) };
+      saveRun();
+      render();
+      const target = cellElements.get(keyFor(R.hold(slot))).element;
+      target.focus({ preventScroll: true });
+      traceCell(target, "merge", 420);
+      sparkBurst(target, 5, { distance: 24 });
+      setFeedback(t("暂存位 {0} 已解锁", slot + 1), "ok");
+    });
+  }
+
+  function openRefillAd(name) {
+    const label = t(toolNames[name]);
+    openRewardAd(t("补充{0}", label), t("观看模拟广告，库存增加 1 个{0}。", label), () => {
+      syncInventory();
+      const added = inventory[name] === 0;
+      if (added) {
+        inventory[name] = 1;
+        saveRun(true);
+      }
+      renderProps();
+      if (added) setFeedback(t("{0}库存 +1", label), "ok");
+    });
+  }
+
+  function openRewardAd(title, message, grant) {
+    if (adDialog.open) return;
+    cancelDrag();
+    const playAd = byId("ad-play");
+    playAd.disabled = false;
+    byId("ad-title").textContent = title;
+    byId("ad-text").textContent = message;
+    playAd.onclick = () => {
+      playAd.disabled = true;
+      byId("ad-text").textContent = t("模拟广告播放中…");
+      const current = round;
+      adTimer = setTimeout(() => {
+        if (!adDialog.open || round !== current) return;
+        adDialog.close();
+        grant();
+      }, 2000);
+    };
+    adDialog.showModal();
+  }
+
+  function spritePositions() {
+    const tiles = new Map();
+    for (const el of document.querySelectorAll(".cell .tile")) {
+      tiles.set(el.dataset.cardId, el.parentElement.getBoundingClientRect());
+    }
+    const reserve = new Map();
+    const decks = [];
+    const stacks = byId("reserve").children;
+    state.queues.forEach((queue, col) => {
+      const stack = stacks[col];
+      const front = [...stack.querySelectorAll(".reserve-card")].at(-1);
+      if (!front) return;
+      const origin = front.getBoundingClientRect();
+      decks[col] = origin;
+      for (const card of queue) reserve.set(card.id, origin);
+    });
+    return { tiles, reserve, decks };
+  }
+
+  function animateRefill(tile, before, after, delay) {
+    const dx = before.x + (before.width - after.width) / 2 - after.x;
+    const dy = before.y + (before.height - after.height) / 2 - after.y;
+    const cover = document.createElement("span");
+    cover.className = "deal-cover card-back";
+    tile.append(cover);
+    tile.classList.add("dealing");
+    const options = { duration: 325, delay, fill: "backwards" };
+    const movement = tile.animate([
+      { transform: `translate(${dx}px,${dy}px) scale(.84,${before.height / after.height})`, offset: 0 },
+      { transform: "translateY(4px)", offset: 0.82 },
+      { transform: "translateY(0)", offset: 1 },
+    ], { ...options, easing: "cubic-bezier(.47,.1,.58,1)" });
+    cover.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.32 }, { opacity: 0, offset: 1 }], options);
+    const cleanUp = () => {
+      cover.remove();
+      tile.classList.remove("dealing");
+    };
+    movement.finished.then(cleanUp, cleanUp);
+    return options.duration + delay;
+  }
+
+  function animateMove(previous, detail, destination) {
+    if (!effectsEnabled()) return 0;
+    const kind = detail.action.kind;
+    const undo = kind === "undo";
+    let animationTime = undo ? 267 : 175;
+    const refill = new Map(detail.refill.map((id, i) => [id, i]));
+    for (const el of document.querySelectorAll(".cell .tile")) {
+      const id = el.dataset.cardId;
+      const after = el.parentElement.getBoundingClientRect();
+      const at = cellElements.get(el.parentElement.dataset.cell)?.at;
+      const reserve = refill.has(id) && (previous.decks[at?.col] ?? previous.reserve.get(id));
+      if (reserve) {
+        animationTime = Math.max(animationTime, animateRefill(el, reserve, after, Math.min(refill.get(id) * 42, 84)));
+        continue;
+      }
+      const before = previous.tiles.get(id);
+      if (!before) {
+        if (undo) runEffect(el, [
+          { opacity: .2, transform: "scale(.72)" },
+          { opacity: 1, transform: "scale(1.05)", offset: .65 },
+          { transform: "scale(1)" },
+        ], { duration: 267, easing: circOut });
+        continue;
+      }
+      const dx = before.x - after.x;
+      const dy = before.y - after.y;
+      if (dx || dy) runEffect(el, [
+        { transform: `translate(${dx}px,${dy}px)` },
+        { transform: "translate(0,0)" },
+      ], { duration: undo ? 267 : 170, easing: undo ? sine : "cubic-bezier(.23,.82,.3,1)" });
+    }
+    if (["merge", "strike", "magnet"].includes(kind)) {
+      const after = destination.getBoundingClientRect();
+      const magnet = kind === "magnet";
+      for (const [i, piece] of (detail.pieces ?? [detail.piece]).entries()) {
+        const before = previous.tiles.get(piece.id) ?? (magnet && previous.reserve.get(piece.id));
+        if (!before) continue;
+        const dust = makeTile(piece);
+        dust.classList.add("fly");
+        Object.assign(dust.style, { width: `${before.width}px`, height: `${before.height}px`,
+          top: `${before.top}px`, left: `${before.left}px` });
+        document.body.append(dust);
+        const dx = after.x + after.width / 2 - before.x - before.width / 2;
+        const dy = after.y + after.height / 2 - before.y - before.height / 2;
+        const path = [{ transform: "scale(.91)", opacity: .96 }];
+        if (magnet) path.push({
+          transform: `translate(${dx * .34}px,${dy * .35 - 19}px) rotate(-12deg) scale(.83)`, opacity: 1, offset: .4,
+        });
+        path.push({ transform: `translate(${dx}px,${dy}px) scale(.3)`, opacity: 0 });
+        const duration = magnet ? 320 : 165;
+        const delay = magnet ? Math.min(i * 45, 180) : 0;
+        runEffect(dust, path, { duration, delay, fill: "backwards", easing: magnet ? sine : "ease-in" }, () => dust.remove());
+        animationTime = Math.max(animationTime, duration + delay);
+      }
+    }
+    if ((kind === "merge" || kind === "magnet") && !detail.next?.wildShortage) {
+      const delay = kind === "magnet" ? Math.max(33, animationTime - 160) : 33;
+      traceCell(destination, kind, detail.completed ? 950 : 470, delay);
+      sparkBurst(destination, detail.completed ? 11 : 6,
+        { delay: delay + 83, distance: detail.completed ? 43 : 27, duration: 483, stars: true });
+      const halo = document.createElement("span");
+      halo.className = "sort-halo";
+      halo.setAttribute("aria-hidden", "true");
+      destination.append(halo);
+      runEffect(halo, [
+        { opacity: 0, transform: "scale(.95)" },
+        { opacity: 1, transform: "scale(.95)", offset: 72 / 950 },
+        { opacity: .9, transform: "scale(1.05)", offset: 203 / 950 },
+        { opacity: 0, transform: "scale(1.05)", offset: 867 / 950 },
+        { opacity: 0, transform: "scale(1)" },
+      ], { delay, duration: 950, fill: "backwards", easing: sine }, () => halo.remove());
+    }
+    for (const col of detail.thawed) {
+      const slot = cellElements.get(keyFor(R.board(col, state.rows - 1))).element;
+      slot.classList.add("thawed");
+      setTimeout(() => slot.classList.remove("thawed"), 330);
+    }
+    for (const group of detail.unlockedGroups ?? (detail.unlocked ? [detail.unlocked] : [])) {
+      for (const tile of board.querySelectorAll(`[data-lock-groups~="${group}"]`)) {
+        tile.classList.add("unlocked");
+      }
+    }
+    if (detail.broken) {
+      const burst = document.createElement("span");
+      burst.className = "rock-burst";
+      burst.setAttribute("aria-hidden", "true");
+      burst.innerHTML = '<svg viewBox="0 0 48 48"><path d="m5 12 13 1-4 10Zm23-7 12 6-12 7ZM4 36l13-9 2 13Zm26-10 14 6-11 9Z"/></svg>';
+      destination.append(burst);
+      burst.addEventListener("animationend", () => burst.remove(), { once: true });
+    }
+    if (detail.revealed.length) {
+      const revealed = new Set(detail.revealed);
+      for (const tile of board.querySelectorAll(".tile")) {
+        if (revealed.has(tile.dataset.cardId)) tile.classList.add("revealed");
+      }
+    }
+    return animationTime;
+  }
+
+  function move(from, to) {
+    if (busy || roundStatus() !== "active") return;
+    const detail = R.apply(state, from, to);
+    if (!detail) {
+      setFeedback(t("这个位置放不下"), "warn");
+      return;
+    }
+    const previous = spritePositions();
+    const sourceEl = cellElements.get(keyFor(from)).element;
+    const destination = cellElements.get(keyFor(to)).element;
+    const sorting = detail.action.kind === "merge" && !detail.next.wildShortage;
+    const praise = sorting && !clutchShown && (detail.next.collected === detail.next.goal && detail.next.steps === 0 ?
+      "最后一步通关！" : detail.unlocked && detail.thawed.length ? "一手解锁破冰！" :
+        R.isClutchMerge(state, detail, from, to) ? "关键归类！" : "");
+    busy = true;
+    selected = null;
+    hint = null;
+    if (detail.next.wildShortage) {
+      wildUndo = { state };
+      loseStar();
+    } else rememberMove();
+    state = detail.next;
+    saveRun();
+    render();
+    const animationTime = animateMove(previous, detail, destination);
+    if (sourceEl === document.activeElement && sourceEl.dataset.type !== "item") {
+      destination.focus({ preventScroll: true });
+    }
+    const success = detail.completed || detail.unlocked || detail.broken || detail.revealed.length;
+    const wrong = detail.next.wildShortage;
+    if (wrong) showPlacementError(destination);
+    if (praise) showClutch(t(praise));
+    playTone(wrong ? "wrong" : praise ? "clutch" : success ? "complete" : detail.action.kind);
+    pulse(wrong ? 28 : praise ? 22 : success ? 15 : 8);
+    const messages = [];
+    if (praise) messages.push(t(praise));
+    if (detail.openingTray) messages.push(t("暂存后带出可用托盘"));
+    if (detail.assistedRefill) messages.push(t("候补已带出可归类的牌"));
+    if (detail.unlocked) messages.push(t("已打开 {0} 号锁", detail.unlocked));
+    if (detail.broken) messages.push(t("石头已敲碎 · 这张牌现在可以归类"));
+    if (detail.revealed.length) messages.push(t("翻开 {0} 张问号牌", detail.revealed.length));
+    if (detail.piece.wild && sorting && !detail.completed) {
+      messages.push(t("万能牌填入{0}托盘一格", categoryName(detail.target.color)));
+    }
+    if (detail.thawed.length) {
+      messages.push(t("第 {0} 列解冻，候补恢复", detail.thawed.map((col) => col + 1).join(language === "en" ? ", " : "、")));
+    } else if (detail.completed) {
+      messages.push(`${t("收齐{0} ✓", categoryName(detail.target.color))}${state.ice?.some(Boolean) ? " · " + t("冰层 −1") : ""}`);
+    }
+    setFeedback(wrong ? t("万能牌放错了") :
+      messages.join(" · ") || t(detail.action.cost ? "−1 步" : "暂存位之间移动免费"),
+    wrong ? "warn" : success || sorting ? "ok" : "");
+    settleAfterMove(wrong ? Math.max(animationTime, 490) :
+      praise && detail.next.collected === detail.next.goal ? Math.max(animationTime, 600) : animationTime);
+  }
+
+  function settleAfterMove(animationTime) {
+    const current = round;
+    const settle = () => {
+      if (round !== current) return;
+      busy = false;
+      const status = roundStatus();
+      if (status !== "active") showResult(status);
+    };
+    if (animationTime) setTimeout(settle, animationTime);
+    else settle();
+  }
+
+  function showResult(status) {
+    const won = status === "won";
+    const shortage = status === "shortage";
+    if (won && !testing && !winReward) {
+      winReward = rankStore.reward(stage, stars);
+    }
+    if (!testing && !won) rankStore.breakStreak(stage);
+    result.dataset.won = won;
+    byId("result-mark").textContent = "✓";
+    byId("result-mark").hidden = !won;
+    byId("result-mascot").hidden = !won;
+    byId("result-confetti").hidden = !won;
+    byId("result-sad").hidden = won;
+    const allDone = won && !testing && rankStore.progress().cleared === levels.length;
+    const title = t(allDone ? "全部通关！" : won ? testing ? "测试完成" : "整理完成！"
+      : status === "carrots" ? "胡萝卜耗尽了" : shortage ? "万能牌放错了" : status === "deadlock" ? "棋盘卡住了" : "步数用完了");
+    const message = won ? (state.steps === 0 ? t("最后一步完成整理！") : t("已整理 {0} 类，剩余 {1} 步。", state.goal, state.steps))
+      : status === "carrots" ? t("胡萝卜已经用完，复活后可以继续整理。")
+        : shortage ? t("万能牌放进了不合适的托盘，剩下的牌填不满所有托盘。")
+        : status === "deadlock" ? t("当前没有可归并或有效挪动的牌。")
+          : R.oneMoveShort(state) ? t("只差 1 步就能整理完。") : t("还差 {0} 类物品待整理。", state.goal - state.collected);
+    byId("result-title").textContent = title;
+    byId("result-text").textContent = message;
+    byId("result-reward").hidden = !won;
+    const points = byId("result-points");
+    points.hidden = !won || testing || !winReward?.accepted || winReward.before.ended;
+    if (won) {
+      drawCarrots(byId("result-stars"), t("{0} / {1} 根胡萝卜", stars, starCapacity));
+      byId("earned-stars").textContent = testing ? t("本关剩余 {0} 根胡萝卜 · 测试成绩", stars) :
+        winReward.accepted ? t("获得 {0} 根胡萝卜", winReward.awarded) : t("本关奖励已领取");
+      if (!points.hidden) points.textContent = rankFormula(winReward);
+    }
+    setFeedback(`${title} · ${message}`, won ? "ok" : "warn");
+    byId("result-actions").hidden = won;
+    result.showModal();
+    if (!won) {
+      const initial = withHoldingSlots(R.prepare(levels[stage]));
+      const checkpoints = [wildUndo?.state, ...undoHistory.slice().reverse(), initial].filter(Boolean);
+      const recovery = R.revive(state, checkpoints, status === "carrots");
+      const revive = byId("result-revive");
+      const benefit = t(recovery?.rewound ? "回到可操作的牌面 · 补满胡萝卜并加 5 步" : "补满胡萝卜 · 加 5 步");
+      byId("revive-benefit").textContent = benefit;
+      revive.disabled = !recovery;
+      revive.onclick = () => openRewardAd(t("复活继续"), benefit, () => reviveRound(recovery));
+      byId("result-restart").onclick = () => loadLevel(stage, testing, true);
+      revive.focus({ preventScroll: true });
+      runEffect(byId("result-sad").firstElementChild, [
+        { opacity: .15, transform: "translateY(9px) scale(.9)" },
+        { opacity: 1, transform: "translateY(-3px) rotate(-3deg) scale(1.03)", offset: .63 },
+        { transform: "none" },
+      ], { duration: 480, easing: circOut });
+      return;
+    }
+    byId("result-title").focus();
+    const duration = playWinEffects();
+    const current = round;
+    setTimeout(() => {
+      if (round !== current || !result.open) return;
+      result.close();
+      if (winReward?.accepted) openRanking(winReward);
+      else showHome();
+    }, duration);
+  }
+
+  function playWinEffects() {
+    if (!effectsEnabled()) return 1150;
+    const image = byId("result-mascot").firstElementChild;
+    const duration = starCapacity > 3 ? 867 : 1100;
+    const entrance = runEffect(image, [
+      { opacity: 0, transform: "translateY(22%) scale(.71)" },
+      { opacity: 1, transform: "translateY(-8%) rotate(-4deg) scale(1.1)", offset: .38, easing: sine },
+      { opacity: 1, transform: "translateY(3%) rotate(2deg) scale(.96)", offset: .67 },
+      { opacity: 1, transform: "none" },
+    ], { duration, easing: circOut });
+    const current = round;
+    entrance.finished.then(() => {
+      if (current !== round || !result.open) return;
+      runEffect(image, [
+        { transform: "none" }, { transform: "translateY(-3%) rotate(1deg) scale(.985,1.02)" },
+        { transform: "none" },
+      ], { duration: 3200, easing: sine });
+    }, () => {});
+    const particles = byId("result-confetti");
+    particles.replaceChildren();
+    sparkBurst(particles, 25, { delay: 450, distance: 102, duration: 1120 });
+    sparkBurst(particles, 10, { delay: 505, distance: 73, duration: 865 });
+    for (const [i, icon] of [...byId("result-stars").children].entries()) {
+      runEffect(icon, [
+        { opacity: 0, transform: "translateY(12px) scale(.48)" },
+        { opacity: 1, transform: "translateY(-3px) scale(1.14)", offset: .65 },
+        { opacity: 1, transform: "none" },
+      ], { duration: 350, delay: 440 + i * 70, fill: "backwards", easing: circOut });
+    }
+    if (!byId("result-points").hidden) runEffect(byId("result-points"), [
+      { opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" },
+    ], { duration: 265, delay: 850, fill: "backwards", easing: circOut });
+    return 1983;
+  }
+
+  function reviveRound(recovery) {
+    if (!recovery || !result.open || roundStatus() === "active") return;
+    const positions = spritePositions();
+    state = recovery.next;
+    stars = starCapacity;
+    selected = null;
+    hint = null;
+    magnetArmed = false;
+    wildUndo = null;
+    undoHistory = [];
+    result.close();
+    saveRun();
+    render();
+    setFeedback(t("已复活 · 胡萝卜已补满，继续整理吧！"), "ok");
+    playTone("revive");
+    pulse(18);
+    const meter = byId("star-meter");
+    sparkBurst(meter, 8, { stars: true, distance: 28 });
+    runEffect(meter, [{ transform: "scale(.85)" }, { transform: "scale(1.15)", offset: .55 }, { transform: "scale(1)" }],
+      { duration: 375, easing: circOut });
+    byId("stage-name").focus({ preventScroll: true });
+    if (!recovery.rewound) return;
+    busy = true;
+    settleAfterMove(animateMove(positions, { action: { kind: "undo" }, refill: [], thawed: [], revealed: [] }));
+  }
+
+  function rankAvatar(entry) {
+    const portrait = document.createElement("span");
+    portrait.className = "rank-avatar";
+    drawAvatar(portrait, entry.index === 0 ? avatar : animalAvatars[entry.index % animalAvatars.length], entry.index === 0 ? avatarFrame : null);
+    return portrait;
+  }
+
+  function rankName(entry) {
+    if (entry.index !== 0) return entry.name;
+    return nickname ? t("{0}（你）", nickname) : t(entry.name);
+  }
+
+  function rankPoints(points) {
+    const score = document.createElement("strong");
+    score.className = "rank-points";
+    score.innerHTML = carrot;
+    const value = document.createElement("span");
+    value.className = "rank-score-value";
+    score.append(value);
+    updateRankPoints(score, points);
+    return score;
+  }
+
+  function updateRankPoints(score, points) {
+    score.querySelector(".rank-score-value").textContent = points;
+    score.setAttribute("aria-label", t("{0} 榜单积分", points));
+  }
+
+  function rankFormula({ awarded, multiplier, points }) {
+    return t("{0} 根胡萝卜 × {1} = {2} 榜单积分", awarded, multiplier, points);
+  }
+
+  function renderRankMultiplier(multiplier, next = false) {
+    byId("rank-multiplier").textContent = t(next ? "下一关倍率 ×{0}" : "本关倍率 ×{0}", multiplier);
+    byId("rank-tiers").replaceChildren(...Array.from({ length: window.CardRanking.maxMultiplier }, (_, i) => {
+      const item = document.createElement("li");
+      const tier = i + 1;
+      item.textContent = `×${tier}`;
+      if (tier <= multiplier) item.className = tier === multiplier ? "current" : "reached";
+      return item;
+    }));
+  }
+
+  function renderRankScore(snapshot) {
+    const self = snapshot.entries[snapshot.rank - 1];
+    const label = document.createElement("span");
+    label.textContent = t("我的名次 · 第 {0} 名", snapshot.rank);
+    byId("rank-current").replaceChildren(rankAvatar(self), label, rankPoints(snapshot.playerPoints));
+  }
+
+  function renderPodium(snapshot) {
+    closeRankGift();
+    byId("rank-podium").replaceChildren(...snapshot.entries.slice(0, 3).map((entry, i) => {
+      const place = document.createElement("li");
+      place.dataset.place = i + 1;
+      if (entry.index === 0) place.setAttribute("aria-current", "true");
+      const medal = document.createElement("span");
+      medal.className = "rank-medal";
+      medal.textContent = i + 1;
+      medal.setAttribute("aria-label", t("第 {0} 名", i + 1));
+      const name = document.createElement("strong");
+      name.className = "rank-name";
+      name.textContent = rankName(entry);
+      const gift = document.createElement("button");
+      gift.type = "button";
+      gift.className = "rank-gift";
+      gift.setAttribute("aria-label", t("查看第 {0} 名奖励", i + 1));
+      gift.setAttribute("aria-controls", rankGiftPreview.id);
+      gift.setAttribute("aria-expanded", "false");
+      const image = document.createElement("img");
+      image.src = themeImage("christmas", ["b", "b-1", "b-2"][i]);
+      image.alt = "";
+      gift.append(image);
+      gift.addEventListener("click", () => showRankGift(gift, i + 1, snapshot.endsAt));
+      place.append(medal, rankAvatar(entry), name, gift, rankPoints(entry.score));
+      return place;
+    }));
+  }
+
+  function closeRankGift() {
+    byId("rank-podium").querySelector('[aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
+    rankGiftPreview.hidden = true;
+  }
+
+  function showRankGift(button, place, endsAt) {
+    const expanded = button.getAttribute("aria-expanded") === "true";
+    closeRankGift();
+    if (expanded) return;
+    button.setAttribute("aria-expanded", "true");
+    rankGiftPreview.dataset.place = place;
+    byId("rank-gift-title").textContent = t("第 {0} 名奖励", place);
+    const items = window.CardRanking.prizesFor(place, endsAt).map(([type, count]) => {
+      const item = document.createElement("li");
+      const name = type === "champion" ? frameChoices.get(type) : toolNames[type];
+      const icon = type === "champion" ? document.createElement("span") : byId(`prop-${type}`).querySelector("img").cloneNode();
+      if (type === "champion") {
+        icon.className = "prize-frame-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "★";
+      }
+      const label = document.createElement("strong");
+      label.textContent = t("{0} ×{1}", t(name), count);
+      item.append(icon, label);
+      return item;
+    });
+    byId("rank-gift-items").replaceChildren(...items);
+    rankGiftPreview.hidden = false;
+  }
+
+  function renderRankRows(list, snapshot, moving = false) {
+    const start = moving ? 0 : 3;
+    list.replaceChildren(...snapshot.entries.slice(start).map((entry, i) => {
+      const row = document.createElement("li");
+      const position = document.createElement("span");
+      position.className = "rank-position";
+      position.textContent = start + i + 1;
+      const name = document.createElement("span");
+      name.className = "rank-name";
+      name.textContent = rankName(entry);
+      if (entry.index === 0) row.setAttribute("aria-current", "true");
+      row.append(position, rankAvatar(entry), name, rankPoints(entry.score));
+      return row;
+    }));
+  }
+
+  function scrollForRank(list, row, anchor = 0.5) {
+    if (!row) return 0;
+    const desired = row.offsetTop + row.offsetHeight / 2 - list.clientHeight * anchor;
+    return Math.max(0, Math.min(list.scrollHeight - list.clientHeight, desired));
+  }
+
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function creditRankCarrots(list, reward, tierUp) {
+    if (!reward.points) return;
+    const pinned = byId("rank-current").querySelector(".rank-points");
+    const podium = byId("rank-podium").querySelector('[aria-current="true"] .rank-points');
+    const target = list.querySelector('[aria-current="true"] .rank-points') ?? podium ?? pinned;
+    const source = byId("rank-award-icon").getBoundingClientRect();
+    const bounds = target.getBoundingClientRect();
+    const dx = bounds.x + bounds.width / 2 - source.x - source.width / 2;
+    const dy = bounds.y + bounds.height / 2 - source.y - source.height / 2;
+    const count = Math.min(6, reward.points);
+    const fly = Array.from({ length: count }, async (_, i) => {
+      const token = document.createElement("span");
+      token.className = "rank-flying-carrot";
+      token.innerHTML = carrot;
+      Object.assign(token.style, { left: `${source.x + source.width / 2}px`, top: `${source.y + source.height / 2}px` });
+      ranking.append(token);
+      const spread = (i - (count - 1) / 2) * 11;
+      const pose = (x, y, scale, angle) =>
+        `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${angle}deg) scale(${scale})`;
+      const appear = tierUp ? 1467 + i * 33 : [683, 783, 850][i] ?? 850 + (i - 2) * 67;
+      const scatterAt = tierUp ? 1600 + i * 33 : 817 + i * 34;
+      const takeoff = tierUp ? 2550 + i * 67 : 1767 + i * 67;
+      const pathLength = 567;
+      const timing = { delay: appear, duration: takeoff + pathLength - appear, fill: "both" };
+      const offset = (ms) => (ms - appear) / timing.duration;
+      try {
+        await runEffect(token, [
+          { transform: pose(0, 0, .35, 0), opacity: 0 },
+          { transform: pose(0, 0, .8, 0), opacity: 1, offset: offset(appear + 33) },
+          { transform: pose(0, 0, .8, 0), offset: offset(Math.max(appear + 34, scatterAt)), easing: circOut },
+          { transform: pose(spread, -22 - i % 3 * 7, 1.05, i * 9 - 20), offset: offset(scatterAt + 216) },
+          { transform: pose(spread, -22 - i % 3 * 7, 1.05, i * 9 - 20), offset: offset(takeoff), easing: sine },
+          { transform: pose(dx * .58 - 9, dy * .43 - 25, .85, 16), offset: offset(takeoff + pathLength * .43), easing: sine },
+          { transform: pose(dx, dy, .42, 0), opacity: .92 },
+        ], timing).finished;
+        if (!rankVisible()) return;
+        const points = reward.before.playerPoints + Math.round(reward.points * (i + 1) / count);
+        updateRankPoints(target, points);
+        if (target !== pinned) updateRankPoints(pinned, points);
+        if (podium && podium !== target) updateRankPoints(podium, points);
+      } finally {
+        token.remove();
+      }
+    });
+    await Promise.allSettled(fly);
+    if (!rankVisible()) return;
+    updateRankPoints(target, reward.after.playerPoints);
+    runEffect(target, [{ transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 240, easing: circOut });
+  }
+
+  function easeRankProgress(value) {
+    const progress = Math.max(0, Math.min(1, value));
+    return progress * progress * (3 - 2 * progress);
+  }
+
+  function animateRankRise(list, before, after) {
+    const rise = before.rank - after.rank;
+    const player = list.querySelector('[aria-current="true"]');
+    const rows = new Map(before.entries.map((entry, i) => [entry.index, list.children[i]]));
+    const origins = new Map([...rows.values()].map((row) => [row, row.offsetTop]));
+    const startScroll = list.scrollTop;
+    const ordered = after.entries.map((entry) => rows.get(entry.index));
+    list.replaceChildren(...ordered);
+
+    const playerOffset = origins.get(player) - player.offsetTop;
+    // Each row yields its spot as the player travels through that part of the list.
+    const passed = ordered.slice(after.rank, before.rank).map((row, i) => {
+      const crossing = (rise - i) / rise;
+      return {
+        row,
+        rank: after.rank + i + 1,
+        offset: origins.get(row) - row.offsetTop,
+        start: crossing - 0.9 / rise,
+        end: crossing,
+      };
+    });
+    const endScroll = scrollForRank(list, player, 0.34);
+    ranking.dataset.phase = "climbing";
+    let displayedRank = before.rank;
+
+    function draw(progress) {
+      player.style.transform = `translateY(${playerOffset * (1 - progress)}px)`;
+      list.scrollTop = startScroll + (endScroll - startScroll) * progress;
+      const playerRank = Math.round(before.rank - rise * progress);
+      for (const { row, rank, offset, start, end } of passed) {
+        const slide = easeRankProgress((progress - start) / (end - start));
+        row.style.transform = `translateY(${offset * (1 - slide)}px)`;
+        if (playerRank !== displayedRank) row.firstElementChild.textContent = rank > playerRank ? rank : rank - 1;
+      }
+      if (playerRank !== displayedRank) {
+        player.firstElementChild.textContent = playerRank;
+        displayedRank = playerRank;
+      }
+    }
+
+    draw(0);
+    return new Promise((resolve) => {
+      const duration = Math.min(3000, 1000 + 50 * rise);
+      const start = performance.now();
+      const frame = (now) => {
+        const time = (now - start) / duration;
+        draw(easeRankProgress(time));
+        if (time < 1 && rankVisible()) {
+          requestAnimationFrame(frame);
+        } else {
+          resolve();
+        }
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+
+  async function replayRanking(list, reward) {
+    const { before, after, multiplier, points } = reward;
+    const rise = before.rank - after.rank;
+    const animated = effectsEnabled();
+    const moveRow = rise > 0 && animated;
+    const movement = byId("rank-movement");
+    const detail = byId("rank-change-detail");
+    if (animated) {
+      movement.textContent = t("原名次 · 第 {0} 名", before.rank);
+      detail.textContent = rankFormula(reward);
+      const tierUp = before.lastMultiplier > 0 && multiplier > before.lastMultiplier;
+      const tierReveal = async () => {
+        await pause(tierUp ? 634 : 300);
+        if (!rankVisible()) return;
+        renderRankMultiplier(multiplier);
+        const chip = byId("rank-tiers").querySelector(".current");
+        runEffect(chip, [
+          { transform: "scale(.92)" }, { transform: "scale(1.24)", offset: .56 }, { transform: "scale(1)" },
+        ], { duration: 350, easing: circOut });
+      };
+      await Promise.all([tierReveal(), creditRankCarrots(list, reward, tierUp)]);
+      if (!rankVisible()) return;
+    }
+    if (moveRow) {
+      list.setAttribute("aria-busy", "true");
+      const player = list.querySelector('[aria-current="true"]');
+      const lift = runEffect(player, [{ scale: "1" }, { scale: "1.025" }], { duration: 300, fill: "forwards", easing: sine });
+      await pause(300);
+      if (!rankVisible()) return;
+      await animateRankRise(list, before, after);
+      lift?.cancel();
+      list.removeAttribute("aria-busy");
+      if (!rankVisible()) return;
+    }
+    renderRankRows(list, after);
+    renderPodium(after);
+    renderRankScore(after);
+    movement.textContent = rise > 0 ? t("上升 {0} 名", rise) : t("第 {0} 名", after.rank);
+    detail.textContent = rise > 0 ? t("第 {0} 名 → 第 {1} 名 · 本关 +{2} 积分", before.rank, after.rank, points) :
+      t("本期积分 {0} → {1} · 本关 +{2} 积分", before.playerPoints, after.playerPoints, points);
+    ranking.dataset.phase = rise > 0 ? "arrived" : "";
+    renderRankMultiplier(after.nextMultiplier, true);
+    const player = list.querySelector('[aria-current="true"]');
+    list.scrollTop = scrollForRank(list, player, moveRow ? 0.34 : 0.5);
+    if (moveRow && after.rank <= 3) {
+      const podiumAvatar = byId("rank-podium").querySelector('[aria-current="true"] .rank-avatar');
+      runEffect(podiumAvatar, [
+        { transform: "translateY(28px) scale(.9)", opacity: .35 },
+        { transform: "translateY(-9px) scale(1.2)", opacity: 1, offset: 400 / 734 },
+        { transform: "translateY(-9px) scale(1.2)", offset: 467 / 734 },
+        { transform: "translateY(0) scale(.95)", offset: 567 / 734 },
+        { transform: "scale(1)" },
+      ], { duration: 734, easing: circOut });
+    }
+    setTimeout(() => {
+      if (rankVisible()) {
+        byId("rank-home").disabled = false;
+        byId("rank-info").disabled = false;
+        byId("rank-close").disabled = false;
+      }
+    }, rise > 0 ? 1000 : 650);
+  }
+
+  function formatRankTime(endsAt, observed) {
+    const seconds = Math.max(0, Math.ceil((endsAt - observed) / 1000));
+    const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+    return parts.map((value) => String(value).padStart(2, "0")).join(":");
+  }
+
+  function renderRankCountdown({ endsAt, observed }) {
+    const update = (id, end) => {
+      const timer = byId(id);
+      const time = formatRankTime(end, observed);
+      const label = observed >= end ? t("本期结束") : `${t("本期剩余时间")} ${time}`;
+      if (timer.textContent !== time) timer.textContent = time;
+      if (timer.getAttribute("aria-label") !== label) timer.setAttribute("aria-label", label);
+    };
+    const pendingOnHome = dismissedRankEnd === endsAt;
+    byId("open-rank").dataset.prize = pendingOnHome;
+    if (pendingOnHome) {
+      const timer = byId("home-rank-end");
+      timer.textContent = t("领取奖励");
+      timer.setAttribute("aria-label", t("有榜单奖励待领取"));
+    } else update("home-rank-end", endsAt);
+    if (rankVisible()) update("rank-end", displayedRankEnd);
+  }
+
+  function refreshRankCountdown() {
+    if (document.hidden || (home.hidden && !rankVisible())) return;
+    const timing = rankStore.timing();
+    renderRankCountdown(timing);
+    if (!rankVisible()) {
+      if (timing.ended && timing.endsAt !== dismissedRankEnd && !profile.open && !settings.open && !picker.open) openRanking();
+    } else if (!byId("rank-home").disabled && (timing.endsAt !== displayedRankEnd ||
+        (timing.ended && ranking.dataset.ended !== "true"))) {
+      openRanking(null, ranking.dataset.settlement === "true");
+    }
+  }
+
+  function renderRankPrize(snapshot) {
+    const { items, claimed } = rankStore.prizeStatus(snapshot);
+    const pending = items.length > 0 && !claimed;
+    byId("rank-claim").hidden = !pending;
+    const status = byId("rank-prize-status");
+    status.hidden = !items.length;
+    status.textContent = claimed ? t("奖励已到账") : t("第 {0} 名 · 礼盒待领取", snapshot.rank);
+    byId("rank-home").textContent = t(snapshot.ended && !pending ? "开启新一期" : "返回首页");
+  }
+
+  function openRanking(reward = null, settlement = Boolean(reward)) {
+    const current = rankStore.snapshot();
+    if (current.ended || (reward && reward.after.endsAt !== current.endsAt)) reward = null;
+    const animated = reward && effectsEnabled();
+    const moving = animated && reward.before.rank > reward.after.rank;
+    const snapshot = animated ? reward.before : reward?.after ?? current;
+    const homeButton = byId("rank-home");
+    displayedRankEnd = snapshot.endsAt;
+    ranking.dataset.settlement = settlement;
+    ranking.dataset.ended = snapshot.ended;
+    ranking.dataset.phase = animated ? "origin" : "";
+    byId("rank-ended-label").hidden = !snapshot.ended;
+    byId("rank-streak").hidden = snapshot.ended;
+    byId("rank-change").hidden = !reward;
+    renderRankPrize(snapshot);
+    homeButton.disabled = Boolean(reward);
+    byId("rank-close").disabled = Boolean(reward);
+    byId("rank-info").disabled = Boolean(reward);
+    byId("rank-award-icon").innerHTML = carrot;
+    renderRankScore(snapshot);
+    renderRankMultiplier(animated ? reward.before.lastMultiplier || reward.multiplier : snapshot.nextMultiplier, !animated);
+    renderPodium(snapshot);
+    const list = byId("rank-list");
+    renderRankRows(list, snapshot, moving);
+    if (snapshot.ended && rankRules.open) rankRules.close();
+    home.hidden = true;
+    play.hidden = true;
+    ranking.hidden = false;
+    renderRankCountdown(rankStore.timing());
+    byId("ranking-title").focus({ preventScroll: true });
+    const player = list.querySelector('[aria-current="true"]');
+    list.scrollTop = scrollForRank(list, player, moving ? 0.68 : 0.5);
+    if (reward) replayRanking(list, reward);
+  }
+
+  function drawDrag(event) {
+    const { source, element } = drag;
+    const ghost = document.createElement("span");
+    const rect = element.getBoundingClientRect();
+    ghost.className = "drag-ghost";
+    Object.assign(ghost.style, { width: `${rect.width}px`, height: `${rect.height}px` });
+    ghost.append(makeTile(R.get(state, source)));
+    document.body.append(ghost);
+    drag.ghost = ghost;
+    element.classList.add("dragging");
+    selected = source;
+    renderSelection();
+    placeGhost(event);
+  }
+
+  function dropTarget(event) {
+    const el = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-cell]");
+    return el ? cellElements.get(el.dataset.cell) : undefined;
+  }
+
+  function placeGhost(event) {
+    drag.ghost.style.left = `${event.clientX}px`;
+    drag.ghost.style.top = `${event.clientY}px`;
+    drag.hover?.classList.remove("drop-hover");
+    const target = dropTarget(event);
+    drag.hover = target && !R.get(state, target.at)?.cap && R.check(state, drag.source, target.at) ? target.element : null;
+    drag.hover?.classList.add("drop-hover");
+  }
+
+  function cancelDrag() {
+    if (!drag) return;
+    const old = drag;
+    drag = null;
+    old.ghost?.remove();
+    old.element.classList.remove("dragging");
+    old.hover?.classList.remove("drop-hover");
+    if (old.element.hasPointerCapture(old.id)) old.element.releasePointerCapture(old.id);
+  }
+
+  function audioContext() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    return Audio ? (audio ??= new Audio()) : null;
+  }
+
+  function updateMusic() {
+    if (!music || document.hidden) {
+      musicSource?.stop();
+      musicSource = null;
+      return;
+    }
+    try {
+      const context = audioContext();
+      if (!context) return;
+      if (context.state === "suspended") context.resume().catch(() => {});
+      if (musicSource) return;
+      if (!musicTrack) {
+        const tune = [72, 76, 79, 76, 74, 77, 81, 77, 76, 79, 84, 79, 77, 81, 84, 81,
+          76, 79, 83, 79, 74, 77, 79, 77, 72, 76, 79, 76, 74, 72, 67, 0];
+        const frames = Math.round(context.sampleRate * 0.34);
+        musicTrack = context.createBuffer(1, frames * tune.length, context.sampleRate);
+        const samples = musicTrack.getChannelData(0);
+        tune.forEach((note, index) => {
+          if (!note) return;
+          const frequency = 440 * 2 ** ((note - 69) / 12);
+          for (let i = 0; i < frames; i++) {
+            const time = i / context.sampleRate;
+            const phase = 2 * Math.PI * time * frequency;
+            const envelope = Math.min(1, i / 240, (frames - i) / 1700) * Math.exp(-time * 9);
+            samples[index * frames + i] = 0.065 * envelope * (Math.sin(phase) + 0.18 * Math.sin(2 * phase));
+          }
+        });
+      }
+      const source = context.createBufferSource();
+      source.buffer = musicTrack;
+      source.loop = true;
+      source.connect(context.destination);
+      source.start();
+      musicSource = source;
+    } catch {
+      // Some browsers do not expose an audio output.
+    }
+  }
+
+  function pulse(duration) {
+    if (vibration && typeof navigator.vibrate === "function") navigator.vibrate(duration);
+  }
+
+  function playTone(kind) {
+    if (!sound) return;
+    try {
+      const context = audioContext();
+      if (!context) return;
+      if (context.state === "suspended") context.resume().catch(() => {});
+      const tones = {
+        complete: [659, 880, 1175], merge: [659, 988], clutch: [659, 880, 1175, 1568],
+        wrong: [277, 185], revive: [392, 523, 659, 784], hold: [320], relocate: [385], strike: [290],
+      };
+      const accent = ["complete", "merge", "clutch", "revive"].includes(kind);
+      tones[kind].forEach((hz, i) => {
+        const start = context.currentTime + i * (kind === "wrong" ? .05 : .043);
+        const voice = context.createOscillator();
+        const envelope = context.createGain();
+        voice.type = kind === "wrong" ? "triangle" : "sine";
+        voice.frequency.value = hz;
+        envelope.gain.setValueAtTime(.0001, start);
+        envelope.gain.exponentialRampToValueAtTime(accent ? .07 : .08, start + .008);
+        envelope.gain.exponentialRampToValueAtTime(.0001, start + (accent ? .16 : .10));
+        voice.connect(envelope);
+        envelope.connect(context.destination);
+        voice.start(start);
+        voice.stop(start + (accent ? .17 : .11));
+      });
+    } catch {
+      // Audio is optional on devices with no available output.
+    }
+  }
+
+  document.addEventListener("pointerdown", (event) => {
+    if (play.hidden || !event.isPrimary || event.button !== 0 || busy || drag || magnetArmed) return;
+    const element = event.target.closest?.('[data-type="item"]');
+    if (!element || mechanicIntro.open || roundStatus() !== "active") return;
+    const source = cellElements.get(element.dataset.cell)?.at;
+    if (!source) return;
+    drag = { id: event.pointerId, source, element, x: event.clientX, y: event.clientY };
+    element.setPointerCapture(event.pointerId);
+  });
+  document.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (drag.ghost) placeGhost(event);
+    else if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 7) drawDrag(event);
+  });
+  document.addEventListener("pointerup", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { source, ghost } = drag;
+    const target = ghost ? dropTarget(event) : null;
+    cancelDrag();
+    if (ghost) {
+      skipPointerClickUntil = performance.now() + 280;
+      if (!target || !tryPlacement(source, target.at)) {
+        selected = null;
+        renderSelection();
+        setFeedback(t("可放的位置会亮起"), "warn");
+      }
+    }
+  });
+  document.addEventListener("pointercancel", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    cancelDrag();
+    selected = null;
+    renderSelection();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (rankVisible() && !rankRules.open) {
+      if (!rankGiftPreview.hidden) {
+        byId("rank-podium").querySelector('[aria-expanded="true"]')?.focus();
+        closeRankGift();
+      } else if (!byId("rank-close").disabled) leaveRanking();
+      return;
+    }
+    if (play.hidden || result.open || picker.open || adDialog.open || settings.open) return;
+    cancelDrag();
+    selected = null;
+    magnetArmed = false;
+    hint = null;
+    renderSelection();
+    setFeedback("");
+  });
+  byId("resume").addEventListener("click", () => loadLevel(rankStore.progress().cleared));
+  byId("back-home").addEventListener("click", () => { if (!busy) showHome(); });
+  byId("home-levels").addEventListener("click", openPicker);
+  byId("levels-close").addEventListener("click", () => picker.close());
+  byId("test-toggle").addEventListener("click", () => {
+    pickerTesting = !pickerTesting;
+    drawLevelPicker();
+  });
+  byId("open-rank").addEventListener("click", () => openRanking());
+  function leaveRanking() {
+    if (ranking.dataset.ended === "true") {
+      if (!byId("rank-claim").hidden) dismissedRankEnd = displayedRankEnd;
+      else rankStore.startNext(displayedRankEnd);
+    }
+    closeRankGift();
+    showHome();
+  }
+  byId("rank-claim").addEventListener("click", () => {
+    const updated = rankStore.claimPrize(displayedRankEnd, initialInventory);
+    if (updated) {
+      formalRun = updated;
+      dismissedRankEnd = undefined;
+      playTone("complete");
+    }
+    renderRankPrize(rankStore.snapshot());
+    byId("rank-home").focus({ preventScroll: true });
+  });
+  ranking.addEventListener("click", (event) => {
+    if (!event.target.closest(".rank-gift, .rank-gift-preview")) closeRankGift();
+  });
+  byId("rank-close").addEventListener("click", leaveRanking);
+  byId("rank-home").addEventListener("click", leaveRanking);
+  byId("rank-info").addEventListener("click", () => rankRules.showModal());
+  byId("rank-rules-close").addEventListener("click", () => rankRules.close());
+  byId("rank-rules-done").addEventListener("click", () => rankRules.close());
+  result.addEventListener("cancel", (event) => event.preventDefault());
+  mechanicIntro.addEventListener("click", () => mechanicIntro.close());
+  mechanicIntro.addEventListener("close", () => {
+    if (!testing) {
+      seenMechanics.add(mechanicIntro.dataset.mechanic);
+      saveLocal(mechanicKey, [...seenMechanics]);
+    }
+    startPlay();
+  });
+  byId("open-settings").addEventListener("click", openSettings);
+  byId("game-settings").addEventListener("click", openSettings);
+  byId("settings-close").addEventListener("click", () => settings.close());
+  byId("settings-language").addEventListener("click", () => showSettingsPanel("language-panel"));
+  byId("settings-help").addEventListener("click", () => showSettingsPanel("help-panel"));
+  byId("settings-levels").addEventListener("click", () => {
+    settings.close();
+    openPicker();
+  });
+  byId("settings-home").addEventListener("click", () => {
+    settings.close();
+    showHome();
+  });
+  byId("settings-restart").addEventListener("click", () => showSettingsPanel("restart-panel"));
+  byId("confirm-restart").addEventListener("click", () => {
+    settings.close();
+    loadLevel(stage, testing, true);
+  });
+  for (const button of settings.querySelectorAll(".settings-back")) {
+    button.addEventListener("click", () => showSettingsPanel());
+  }
+  for (const button of settings.querySelectorAll("[data-language]")) {
+    button.addEventListener("click", () => {
+      language = button.dataset.language;
+      saveSettings();
+      refreshLanguage();
+      showSettingsPanel();
+    });
+  }
+  settings.addEventListener("cancel", (event) => {
+    if (!byId("settings-main").hidden) return;
+    event.preventDefault();
+    showSettingsPanel();
+  });
+  byId("open-profile").addEventListener("click", openProfile);
+  byId("profile-tab-avatar").addEventListener("click", () => showProfileTab(false));
+  byId("profile-tab-frame").addEventListener("click", () => showProfileTab(true));
+  byId("profile-edit-name").addEventListener("click", () => {
+    byId("profile-name").hidden = true;
+    profileNameInput.hidden = false;
+    profileNameInput.focus();
+    profileNameInput.select();
+    byId("profile-edit-name").hidden = true;
+  });
+  profileNameInput.addEventListener("input", updateProfileName);
+  byId("profile-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (byId("profile-save").disabled) return;
+    avatar = profileDraft.avatar;
+    avatarFrame = profileDraft.frame;
+    nickname = normalizeNickname(profileNameInput.value);
+    saveSettings();
+    updateHomeAvatar();
+    profile.close();
+  });
+  byId("result-mascot").firstElementChild.src = mascot.getAttribute("src");
+  homeArt.addEventListener("click", () => {
+    if (homeArt.dataset.motion !== "idle" || motion.matches) return;
+    homeArt.dataset.motion = Math.random() < .5 ? "wave" : "smile";
+  });
+  mascotRig.addEventListener("animationend", (event) => {
+    const pose = homeArt.dataset.motion;
+    if (event.target !== mascotRig || event.animationName !== `mascot-${pose}`) return;
+    homeArt.dataset.motion = pose === "idle" ? (mascotCycles++ % 2 === 0 ? "wave" : "smile") : "idle";
+  });
+  motion.addEventListener("change", () => { homeArt.dataset.motion = "idle"; });
+  byId("profile-close").addEventListener("click", () => profile.close());
+  byId("ad-close").addEventListener("click", () => adDialog.close());
+  adDialog.addEventListener("close", () => clearTimeout(adTimer));
+  byId("prop-hint").addEventListener("click", useHint);
+  byId("prop-undo").addEventListener("click", useUndo);
+  byId("prop-magnet").addEventListener("click", toggleMagnet);
+  byId("quick-tap").addEventListener("click", () => {
+    quick = !quick;
+    updateControls();
+    saveSettings();
+  });
+  byId("sound").addEventListener("click", () => {
+    sound = !sound;
+    updateControls();
+    playTone("hold");
+    saveSettings();
+  });
+  byId("music").addEventListener("click", () => {
+    music = !music;
+    updateControls();
+    updateMusic();
+    saveSettings();
+  });
+  byId("vibration").addEventListener("click", () => {
+    vibration = !vibration;
+    updateControls();
+    pulse(15);
+    saveSettings();
+  });
+  document.addEventListener("click", updateMusic, { once: true });
+  document.addEventListener("visibilitychange", updateMusic);
+  document.addEventListener("visibilitychange", refreshRankCountdown);
+  window.addEventListener("storage", (event) => {
+    if (event.key !== runKey) return;
+    if (rankVisible() && ranking.dataset.ended === "true") renderRankPrize(rankStore.snapshot());
+    if (!testing && !play.hidden) {
+      syncInventory();
+      renderProps();
+    }
+  });
+  refreshLanguage();
+  showHome();
+  setInterval(refreshRankCountdown, 1000);
+})();

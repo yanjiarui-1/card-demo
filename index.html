@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4eee8">
+  <meta name="description" content="Card Demo 是一款原创的卡牌归类解谜。">
+  <title>Card Demo</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="rules.js"></script>
+  <script defer src="levels.js"></script>
+  <script defer src="themes.js"></script>
+  <script defer src="ranking.js"></script>
+  <script defer src="i18n.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <template id="carrot-art"><img class="carrot-icon" src="ui/carrot.png" alt="" draggable="false"></template>
+  <template id="avatar-atlas"><img src="ui/profile-animals.png" alt=""></template>
+  <main id="home" class="screen home" aria-labelledby="home-title">
+    <header class="screen-bar home-bar">
+      <button id="open-profile" class="avatar-button" type="button" aria-label="个人资料">
+        <span id="home-avatar"></span>
+        <span class="avatar-edit-mark" aria-hidden="true">✎</span>
+      </button>
+      <button id="open-settings" class="tool-button" type="button" aria-label="设置" data-i18n-label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-1 2 3-1 2v3l1 2-2 3-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-3 1-2V9L3 7l2-3 2 1z" transform="translate(0 1)"/></svg>
+      </button>
+    </header>
+    <section class="home-stage">
+      <h1 id="home-title" tabindex="-1">Card <span>Demo</span></h1>
+      <div class="home-scene">
+        <button id="home-art" class="home-art" type="button" aria-label="和团团兔打招呼" data-i18n-label>
+          <span id="mascot-rig" class="mascot" aria-hidden="true">
+            <img id="mascot" class="mascot-rest" src="mascot.png" alt="" draggable="false">
+            <img class="mascot-blink" src="ui/bunny-blink.png" alt="" draggable="false">
+            <img class="mascot-wave" src="ui/bunny-wave.png" alt="" draggable="false">
+          </span>
+          <span class="mascot-spark" aria-hidden="true">✦</span>
+        </button>
+        <button id="open-rank" class="home-rank" type="button" aria-label="胡萝卜排行榜" aria-describedby="home-rank-end" data-i18n-label>
+          <svg viewBox="0 0 34 30" aria-hidden="true"><rect x="1" y="15" width="9" height="13" rx="2" fill="#bca4e3"/><rect x="11" y="6" width="12" height="22" rx="3" fill="#edaf52"/><rect x="24" y="18" width="9" height="10" rx="2" fill="#91be97"/><path d="m17 9 1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.4-2.7 1.4.6-3-2.2-2.1 3-.4z" fill="#fff8e8"/></svg>
+          <span data-i18n>排行榜</span><span id="home-rank-end" role="timer"></span>
+        </button>
+      </div>
+      <div class="home-actions">
+        <button id="resume" class="primary home-primary" type="button"></button>
+        <button id="home-levels" class="secondary" type="button" hidden data-i18n>测试选关</button>
+      </div>
+    </section>
+  </main>
+
+  <main id="play" class="screen play" aria-labelledby="stage-name" hidden>
+    <header class="game-head">
+      <button id="back-home" class="tool-button" type="button" aria-label="返回首页" data-i18n-label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7m-14-1v10h12V10m-8 10v-6h4v6"/></svg>
+      </button>
+      <div class="stage-info">
+        <h2 id="stage-name" tabindex="-1"></h2>
+        <span id="stage-tag" class="stage-tag"></span>
+      </div>
+      <button id="game-settings" class="tool-button" type="button" aria-label="设置" data-i18n-label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-1 2 3-1 2v3l1 2-2 3-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-3 1-2V9L3 7l2-3 2 1z" transform="translate(0 1)"/></svg>
+      </button>
+    </header>
+    <div class="game-status">
+      <div class="stage-reward"><span id="star-meter" role="img"></span></div>
+      <div id="step-meter" class="step-meter" aria-label="剩余步数">
+        <strong id="steps"></strong><span data-i18n>剩余步数</span>
+      </div>
+    </div>
+    <div class="table-area">
+      <div id="playfield" class="playfield">
+        <div class="board-panel">
+          <div id="reserve" class="reserve-row" role="group" aria-label="各列候补牌" data-i18n-label></div>
+          <div id="board" class="board" aria-label="整理区" data-i18n-label></div>
+        </div>
+        <section id="holding-section" class="holding-section" aria-label="暂存台" data-i18n-label>
+          <div id="holding" class="holding"></div>
+        </section>
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+      </div>
+      <div id="clutch-note" class="clutch-note" aria-hidden="true" hidden></div>
+    </div>
+    <section class="props" aria-label="道具" data-i18n-label>
+      <button id="prop-hint" class="prop prop-hint" type="button">
+        <img class="prop-art" src="ui/hint.png" alt="" draggable="false">
+        <span data-i18n>提示</span><strong class="prop-count prop-ad" aria-hidden="true">▶</strong>
+      </button>
+      <button id="prop-undo" class="prop prop-undo" type="button">
+        <img class="prop-art" src="ui/undo.png" alt="" draggable="false">
+        <span data-i18n>撤回</span><strong id="undo-count" class="prop-count"></strong>
+      </button>
+      <button id="prop-magnet" class="prop prop-magnet" type="button" aria-pressed="false">
+        <img class="prop-art" src="ui/magnet.png" alt="" draggable="false">
+        <span data-i18n>吸铁石</span><strong id="magnet-count" class="prop-count"></strong>
+      </button>
+    </section>
+  </main>
+
+  <dialog id="level-picker" class="level-picker" aria-labelledby="levels-title">
+    <header class="dialog-head">
+      <div><h2 id="levels-title" data-i18n>选择关卡</h2><p id="finished-count"></p></div>
+      <button id="levels-close" class="tool-button" type="button" aria-label="关闭选关" data-i18n-label>×</button>
+    </header>
+    <button id="test-toggle" class="mode" aria-pressed="false" type="button">
+      <span data-i18n>测试选关</span><span class="switch" aria-hidden="true"></span>
+    </button>
+    <p id="picker-description" class="picker-description"></p>
+    <div id="levels" class="levels" aria-label="关卡列表" data-i18n-label></div>
+  </dialog>
+
+  <dialog id="settings" class="settings-dialog" aria-labelledby="settings-title">
+    <header class="dialog-head">
+      <h2 id="settings-title" data-i18n>设置</h2>
+      <button id="settings-close" class="tool-button" type="button" aria-label="关闭设置" data-i18n-label>×</button>
+    </header>
+    <div id="settings-main">
+      <div class="setting-toggles">
+        <button id="music" class="setting-toggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l10-2v12M9 7l10-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="16" cy="16" rx="3" ry="2.5"/></svg>
+          <span data-i18n>音乐</span>
+        </button>
+        <button id="sound" class="setting-toggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 4V5L7 9H3Zm13 0a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></svg>
+          <span data-i18n>音效</span>
+        </button>
+        <button id="vibration" class="setting-toggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M3 8l-1 4 1 4m3-8-1 4 1 4m15-8 1 4-1 4m-3-8 1 4-1 4"/></svg>
+          <span data-i18n>振动</span>
+        </button>
+      </div>
+      <div class="setting-links">
+        <button id="settings-language" class="setting-link" type="button"><span data-i18n>语言</span><span id="current-language"></span></button>
+        <button id="settings-help" class="setting-link" type="button"><span data-i18n>如何玩</span><span aria-hidden="true">›</span></button>
+        <button id="settings-levels" class="setting-link" type="button"><span data-i18n data-i18n>选择关卡</span><span aria-hidden="true">›</span></button>
+        <button id="quick-tap" class="setting-link" type="button" aria-pressed="false"><span data-i18n>单点自动移动</span><span class="switch" aria-hidden="true"></span></button>
+      </div>
+      <div id="settings-actions" class="setting-actions">
+        <button id="settings-home" class="secondary" type="button" data-i18n>主页</button>
+        <button id="settings-restart" class="primary" type="button" data-i18n>重新开始</button>
+      </div>
+    </div>
+    <div id="language-panel" class="settings-panel" hidden>
+      <button class="setting-link" data-language="zh-CN" type="button">简体中文</button>
+      <button class="setting-link" data-language="en" type="button">English</button>
+      <button class="secondary settings-back" type="button" data-i18n>返回设置</button>
+    </div>
+    <div id="help-panel" class="settings-panel" hidden>
+      <ul class="settings-help-list">
+        <li data-i18n>拖动物品，或先点物品再点托盘。把同一类物品放入同类托盘。</li>
+        <li data-i18n>放错托盘扣一根胡萝卜。通关时，剩余胡萝卜乘以连胜倍率计入榜单。</li>
+        <li data-i18n>暂存台默认开放两格。额外两格可分别看广告解锁，当局有效。</li>
+        <li data-i18n>胡萝卜耗尽时，本局失败。可以看广告复活或重开本关。</li>
+        <li data-i18n>看广告使用提示。撤回和吸铁石的库存可跨关使用，用完可看广告补充。</li>
+      </ul>
+      <button class="secondary settings-back" type="button" data-i18n>返回设置</button>
+    </div>
+    <div id="restart-panel" class="settings-panel" hidden>
+      <p data-i18n>重新开始会清空本局棋盘和暂存位解锁记录，已使用的道具照常扣除。</p>
+      <button id="confirm-restart" class="primary" type="button" data-i18n>重新开始本关</button>
+      <button class="secondary settings-back" type="button" data-i18n>取消</button>
+    </div>
+  </dialog>
+
+  <dialog id="profile" class="profile" aria-labelledby="profile-title">
+    <form id="profile-form" class="profile-form" autocomplete="off">
+      <header class="dialog-head profile-head">
+        <h2 id="profile-title" data-i18n>个人资料</h2>
+        <button id="profile-close" class="tool-button" type="button" aria-label="关闭个人资料" data-i18n-label>×</button>
+      </header>
+      <div class="profile-preview">
+        <span id="profile-avatar"></span>
+        <div class="profile-identity">
+          <label for="profile-name-input" data-i18n>昵称</label>
+          <strong id="profile-name"></strong>
+          <input id="profile-name-input" name="nickname" type="text" maxlength="20" enterkeyhint="done" hidden>
+        </div>
+        <button id="profile-edit-name" class="tool-button" type="button" aria-label="编辑昵称" data-i18n-label>✎</button>
+      </div>
+      <div class="profile-tabs" role="group" aria-label="外观选项" data-i18n-label>
+        <button id="profile-tab-avatar" type="button" aria-controls="avatars" aria-pressed="true" data-i18n>头像</button>
+        <button id="profile-tab-frame" type="button" aria-controls="avatar-frames" aria-pressed="false" data-i18n>头像框</button>
+      </div>
+      <div id="avatars" class="profile-grid" role="group" aria-label="头像" data-i18n-label></div>
+      <div id="avatar-frames" class="profile-grid" role="group" aria-label="头像框" data-i18n-label hidden></div>
+      <button id="profile-save" class="primary profile-save" type="submit" data-i18n>保存</button>
+    </form>
+  </dialog>
+
+  <dialog id="reward-ad" aria-labelledby="ad-title">
+    <header class="dialog-head">
+      <h2 id="ad-title">解锁暂存位</h2>
+      <button id="ad-close" class="tool-button" type="button" aria-label="关闭广告预览" data-i18n-label>×</button>
+    </header>
+    <p id="ad-text" aria-live="polite"></p>
+    <button id="ad-play" class="primary" type="button" data-i18n>播放模拟广告</button>
+  </dialog>
+
+  <dialog id="mechanic-intro" class="mechanic-intro" aria-labelledby="mechanic-title" aria-describedby="mechanic-description">
+    <div class="mechanic-content">
+      <header>
+        <p class="mechanic-kicker" data-i18n>新玩法</p>
+        <h2 id="mechanic-title"></h2>
+      </header>
+      <div id="mechanic-art" class="mechanic-art" aria-hidden="true"></div>
+      <p id="mechanic-description" class="mechanic-description"></p>
+      <button class="mechanic-continue" id="mechanic-continue" type="button" data-i18n>点击任意处开始</button>
+    </div>
+  </dialog>
+
+  <dialog id="result" aria-labelledby="result-title">
+    <div class="result-art" aria-hidden="true">
+      <div id="result-confetti" class="result-confetti" hidden></div>
+      <div id="result-mascot" class="result-mascot" hidden><img alt="" draggable="false"></div>
+      <div id="result-sad" class="result-sad" hidden>
+        <span class="cat-frame">
+          <span class="cat-sob">
+            <img src="ui/cat-cry.png" alt="" draggable="false">
+            <i class="cat-tear cat-tear-left"></i><i class="cat-tear cat-tear-right"></i>
+          </span>
+        </span>
+      </div>
+      <div id="result-mark" class="result-mark"></div>
+    </div>
+    <h2 id="result-title" tabindex="-1"></h2>
+    <p id="result-text"></p>
+    <div id="result-reward" class="result-reward" hidden>
+      <div id="result-stars" class="result-stars" role="img"></div>
+      <strong id="earned-stars"></strong>
+      <span id="result-points" hidden></span>
+    </div>
+    <div id="result-actions" class="result-actions" hidden>
+      <p id="revive-benefit"></p>
+      <button id="result-revive" class="primary" type="button"><span aria-hidden="true">▶</span><span data-i18n>看广告复活</span></button>
+      <button id="result-restart" class="secondary" type="button" data-i18n>重新开始本关</button>
+    </div>
+  </dialog>
+
+  <main id="ranking" class="screen ranking" aria-labelledby="ranking-title" hidden>
+    <header class="rank-header">
+      <button id="rank-close" class="tool-button" type="button" aria-label="关闭排行榜" data-i18n-label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 4.5-7.5 7.5 7.5 7.5"/></svg>
+      </button>
+      <div class="rank-title-block">
+        <h2 id="ranking-title" tabindex="-1" data-i18n>胡萝卜排行榜</h2>
+        <div class="rank-timer"><span aria-hidden="true">◷</span><span id="rank-end" role="timer"></span></div>
+      </div>
+      <button id="rank-info" class="tool-button" type="button" aria-label="榜单规则" data-i18n-label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 8a4.5 4.5 0 1 1 6.5 4c-1.4.8-2 1.5-2 3m0 4.5v.5"/></svg>
+      </button>
+    </header>
+    <div class="rank-meta">
+      <p id="rank-ended-label" class="rank-season-note" hidden data-i18n>本期结束</p>
+      <div id="rank-streak" class="rank-streak">
+        <strong id="rank-multiplier"></strong>
+        <ol id="rank-tiers" class="rank-tiers" aria-hidden="true"></ol>
+      </div>
+    </div>
+    <div class="rank-podium-wrap">
+      <ol id="rank-podium" class="rank-podium" aria-label="本期前三名" data-i18n-label></ol>
+      <section id="rank-gift-preview" class="rank-gift-preview" aria-labelledby="rank-gift-title" hidden>
+        <strong id="rank-gift-title"></strong>
+        <ul id="rank-gift-items" class="rank-gift-items"></ul>
+      </section>
+    </div>
+    <div id="rank-change" class="rank-change" aria-live="polite" aria-atomic="true" hidden>
+      <span id="rank-award-icon" aria-hidden="true"></span>
+      <div><strong id="rank-movement"></strong><span id="rank-change-detail"></span></div>
+    </div>
+    <ol id="rank-list" class="rank-list" aria-label="本期名次" data-i18n-label></ol>
+    <footer class="rank-footer">
+      <div id="rank-current" class="rank-current"></div>
+      <p id="rank-prize-status" class="rank-prize-status" role="status" hidden></p>
+      <div class="rank-actions">
+        <button id="rank-claim" class="primary" type="button" hidden data-i18n>领取奖励</button>
+        <button id="rank-home" class="primary" type="button" data-i18n>返回首页</button>
+      </div>
+    </footer>
+  </main>
+
+  <dialog id="rank-rules" class="rank-rules" aria-labelledby="rank-rules-title">
+    <header class="dialog-head">
+      <h2 id="rank-rules-title" data-i18n>榜单规则</h2>
+      <button id="rank-rules-close" class="tool-button" type="button" aria-label="关闭榜单规则" data-i18n-label>×</button>
+    </header>
+    <ol class="rank-guide">
+      <li><span class="rank-guide-icon" aria-hidden="true">×</span><div><strong data-i18n>连胜倍率</strong><p data-i18n>正式关卡首次通关时，剩余胡萝卜乘以本关倍率，计入榜单积分。连胜倍率从 ×1 升到 ×5，失败后回到 ×1。测试关卡独立结算。</p></div></li>
+      <li><span class="rank-guide-icon" aria-hidden="true">↑</span><div><strong data-i18n>按本期积分排名</strong><p data-i18n>你和 19 名本机虚拟对手同榜，积分越多排名越高。同分时，你排在同分对手前面。</p></div></li>
+      <li><span class="rank-guide-icon" aria-hidden="true">◷</span><div><strong data-i18n>24 小时一期</strong><p data-i18n>开榜后倒计时 24 小时，到期锁定名次。查看结算后开启新一期，榜单积分和倍率重新计算。</p></div></li>
+      <li><span class="rank-guide-icon" aria-hidden="true">★</span><div><strong data-i18n>前三名礼盒</strong><p data-i18n>有积分且本期最终进入前三，即可领取道具；冠军还会解锁专属头像框。点礼盒可查看奖励。</p></div></li>
+    </ol>
+    <button id="rank-rules-done" class="primary" type="button" data-i18n>知道了</button>
+  </dialog>
+</body>
+</html>
