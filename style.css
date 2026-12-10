@@ -263,13 +263,17 @@ body:has(.play:not([hidden])) {
 .cell.drop-hover { box-shadow: 0 0 0 3px var(--lime); z-index: 2; }
 .cell.guide-source { outline: 2px solid #be843c; outline-offset: 1px; }
 .cell.guide-target { outline: 2px dashed #537d5f; outline-offset: 1px; }
+.drag-guide-shade {
+  position: fixed; inset: 0; z-index: 7; width: 100%; height: 100%; pointer-events: none;
+  opacity: 0; transition: opacity .18s ease-out;
+}
+.drag-guide-shade.is-visible { opacity: 1; }
 .drag-guide {
-  pointer-events: none; position: absolute; z-index: 5; left: var(--guide-x); top: var(--guide-y);
-  width: clamp(28px, 10vmin, 44px); transform: translate(-42%, -12%);
+  pointer-events: none; position: absolute; z-index: 8; left: var(--guide-x); top: var(--guide-y);
+  width: clamp(34px, 12vmin, 54px); transform: translate(-40%, -10%);
 }
 .drag-guide svg {
-  width: 100%; fill: #fff8e7; stroke: #5a4274; stroke-width: 1.6; stroke-linejoin: round;
-  filter: drop-shadow(0 2px 2px #442e6366); animation: guide-drag 2.3s ease-in-out infinite;
+  width: 100%; filter: drop-shadow(0 3px 3px #442e6369); animation: guide-drag 2.3s ease-in-out infinite;
 }
 .table-area:has(.cell.dragging) .drag-guide { visibility: hidden; }
 @keyframes guide-drag {
@@ -464,6 +468,10 @@ body:has(.play:not([hidden])) {
 .feedback {
   min-height: 2.4em; max-height: 2.4em; color: var(--muted); font-size: .72rem;
   line-height: 1.2; text-align: center; overflow: hidden; text-wrap: pretty;
+}
+.feedback.guide-caption span {
+  display: inline-block; max-width: 100%; padding: 2px 9px; border-radius: 8px;
+  background: #fffaf3; color: #644681; font-weight: 800;
 }
 .feedback[data-tone="ok"] { color: var(--lime); }
 .feedback[data-tone="warn"] { color: #904628; }
@@ -790,10 +798,6 @@ dialog .primary, dialog .secondary {
 .result-reward strong, .result-stars { color: #75461f; }
 .result-stars .carrot-icon { width: clamp(26px, 9vw, 40px); height: clamp(26px, 9vw, 40px); }
 #result-points { font-size: .78rem; font-weight: 750; color: #5c4275; }
-@keyframes reveal-rank {
-  from { opacity: .2; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 body:has(.ranking:not([hidden])) {
   background: linear-gradient(165deg, #e8e4f5 0%, #f8eef0 35%, #fae8d0 69%, #f6e2c5);
 }
@@ -801,7 +805,7 @@ body:has(.ranking:not([hidden])) {
   --rank-ink: #543829;
   --rank-muted: #755e4f;
   width: min(100%, 580px); color: var(--rank-ink); color-scheme: light;
-  grid-template-rows: auto auto auto auto minmax(48px, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(48px, 1fr) auto;
   gap: clamp(6px, 1.1dvh, 12px); overflow: auto;
   padding-block: max(12px, env(safe-area-inset-top)) max(13px, env(safe-area-inset-bottom));
 }
@@ -905,20 +909,10 @@ body:has(.ranking:not([hidden])) {
   font-size: .84rem; font-variant-numeric: tabular-nums; box-shadow: inset 0 2px 3px #8c5a342d, 0 1px 0 #ffffff7d;
 }
 .rank-points .carrot-icon { width: 18px; height: 18px; filter: drop-shadow(0 1px 1px #946d4b45); }
-.rank-change {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); place-content: center; align-items: center; gap: 7px;
-  padding: 5px 8px; border: 1px solid #e6be82; border-radius: 11px; background: #fff3d9; color: #744719;
-  animation: reveal-rank .33s ease-out both;
-}
-.rank-change div { display: grid; gap: 1px; }
-.rank-change strong { font-size: .93rem; }
-#rank-change-detail { color: #805b33; font-size: .7rem; }
-.ranking[data-phase="arrived"] .rank-change { background: #ffecb9; border-color: #e4b966; }
-.ranking[data-phase="arrived"] .rank-change strong { animation: reveal-rank .35s ease-out both; }
 .rank-flying-carrot { position: fixed; z-index: 20; pointer-events: none; }
 .rank-flying-carrot .carrot-icon { width: 30px; height: 30px; filter: drop-shadow(0 0 7px #ffc869); }
 .rank-list {
-  grid-row: 5; list-style: none; margin: 0; padding: 0 3px 0 0;
+  grid-row: 4; list-style: none; margin: 0; padding: 0 3px 0 0;
   min-height: 0; position: relative; overflow: auto; scrollbar-width: thin;
   overflow-anchor: none; scrollbar-gutter: stable;
 }
@@ -936,7 +930,7 @@ body:has(.ranking:not([hidden])) {
   position: relative; z-index: 1; box-shadow: inset 0 0 0 1px #8aac76;
 }
 .ranking[data-phase="origin"] .rank-list li[aria-current="true"] { box-shadow: inset 0 0 0 2px #91b47e; }
-.rank-footer { grid-row: 6; display: grid; gap: 5px; }
+.rank-footer { grid-row: 5; display: grid; gap: 5px; }
 .rank-current {
   display: grid; grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px;

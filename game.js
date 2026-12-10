@@ -11,6 +11,10 @@
   const board = byId("board");
   const holding = byId("holding");
   const dragGuide = byId("drag-guide");
+  const dragGuideShade = byId("drag-guide-shade");
+  const guideCutouts = [...dragGuideShade.querySelectorAll(".guide-cutout")];
+  const feedback = byId("feedback");
+  const feedbackText = byId("feedback-text");
   const result = byId("result");
   const mechanicIntro = byId("mechanic-intro");
   const ranking = byId("ranking");
@@ -111,6 +115,7 @@
   let drag = null;
   let dragLesson = null;
   let guideReady = false;
+  let guideTouched = false;
   let guideCells = [];
   let wildUndo = null;
   let inventory;
@@ -645,8 +650,11 @@
   }
 
   function setFeedback(message, tone = "") {
-    byId("feedback").textContent = message || (!dragGuide.hidden ? t(dragLesson.text) : "");
-    byId("feedback").dataset.tone = tone;
+    const caption = !message && !dragGuide.hidden;
+    feedbackText.textContent = caption ? t(dragLesson.text) : message;
+    feedback.classList.toggle("guide-caption", caption);
+    feedback.dataset.tone = tone;
+    updateDragSpotlight();
   }
 
   function updateControls() {
@@ -710,6 +718,7 @@
     cancelDrag();
     clearDragGuide();
     guideReady = false;
+    guideTouched = false;
     clutchShown = false;
     clearTimeout(clutchTimer);
     byId("clutch-note").hidden = true;
@@ -763,7 +772,7 @@
       if (round !== current || !dragLesson) return;
       guideReady = true;
       refreshDragGuide();
-      if (!byId("feedback").textContent) setFeedback("");
+      if (!feedbackText.textContent) setFeedback("");
     };
     if (effectsEnabled()) setTimeout(showGuide, 570);
     else showGuide();
@@ -776,6 +785,30 @@
       guideCells = [];
     }
     dragGuide.hidden = true;
+    dragGuideShade.classList.remove("is-visible");
+  }
+
+  function updateDragSpotlight() {
+    if (dragGuide.hidden || guideTouched) return;
+    [...guideCells, feedbackText].forEach((element, i) => {
+      const bounds = element.getBoundingClientRect();
+      const padding = i === 2 ? 4 : 6;
+      const width = element.offsetWidth;
+      const height = element.offsetHeight;
+      const cutout = guideCutouts[i];
+      cutout.setAttribute("x", bounds.x + (bounds.width - width) / 2 - padding);
+      cutout.setAttribute("y", bounds.y + (bounds.height - height) / 2 - padding);
+      cutout.setAttribute("width", width ? width + padding * 2 : 0);
+      cutout.setAttribute("height", height + padding * 2);
+      cutout.setAttribute("rx", i === 2 ? 10 : 15);
+    });
+    dragGuideShade.classList.add("is-visible");
+  }
+
+  function brightenBoardOnInput(element) {
+    if (!dragLesson || (element.dataset.type !== "item" && element !== guideCells[1])) return;
+    guideTouched = true;
+    dragGuideShade.classList.remove("is-visible");
   }
 
   function refreshDragGuide() {
@@ -801,6 +834,7 @@
     dragGuide.style.setProperty("--guide-dx", `${endX - x}px`);
     dragGuide.style.setProperty("--guide-dy", `${endY - y}px`);
     dragGuide.hidden = false;
+    updateDragSpotlight();
   }
 
   function showMechanicIntro(key) {
@@ -856,6 +890,7 @@
 
   function pick(at) {
     if (busy || mechanicIntro.open || roundStatus() !== "active") return;
+    brightenBoardOnInput(cellElements.get(keyFor(at)).element);
     if (at.zone === "hold" && R.isHoldLocked(state, at.slot)) {
       openSlotAd(at.slot);
       return;
@@ -1588,7 +1623,7 @@
     const pinned = byId("rank-current").querySelector(".rank-points");
     const podium = byId("rank-podium").querySelector('[aria-current="true"] .rank-points');
     const target = list.querySelector('[aria-current="true"] .rank-points') ?? podium ?? pinned;
-    const source = byId("rank-award-icon").getBoundingClientRect();
+    const source = (byId("rank-tiers").querySelector(".current") ?? byId("rank-multiplier")).getBoundingClientRect();
     const bounds = target.getBoundingClientRect();
     const dx = bounds.x + bounds.width / 2 - source.x - source.width / 2;
     const dy = bounds.y + bounds.height / 2 - source.y - source.height / 2;
@@ -1696,15 +1731,11 @@
   }
 
   async function replayRanking(list, reward) {
-    const { before, after, multiplier, points } = reward;
+    const { before, after, multiplier } = reward;
     const rise = before.rank - after.rank;
     const animated = effectsEnabled();
     const moveRow = rise > 0 && animated;
-    const movement = byId("rank-movement");
-    const detail = byId("rank-change-detail");
     if (animated) {
-      movement.textContent = t("原名次 · 第 {0} 名", before.rank);
-      detail.textContent = rankFormula(reward);
       const tierUp = before.lastMultiplier > 0 && multiplier > before.lastMultiplier;
       const tierReveal = async () => {
         await pause(tierUp ? 634 : 300);
@@ -1732,9 +1763,6 @@
     renderRankRows(list, after);
     renderPodium(after);
     renderRankScore(after);
-    movement.textContent = rise > 0 ? t("上升 {0} 名", rise) : t("第 {0} 名", after.rank);
-    detail.textContent = rise > 0 ? t("第 {0} 名 → 第 {1} 名 · 本关 +{2} 积分", before.rank, after.rank, points) :
-      t("本期积分 {0} → {1} · 本关 +{2} 积分", before.playerPoints, after.playerPoints, points);
     ranking.dataset.phase = rise > 0 ? "arrived" : "";
     renderRankMultiplier(after.nextMultiplier, true);
     const player = list.querySelector('[aria-current="true"]');
@@ -1817,12 +1845,10 @@
     ranking.dataset.phase = animated ? "origin" : "";
     byId("rank-ended-label").hidden = !snapshot.ended;
     byId("rank-streak").hidden = snapshot.ended;
-    byId("rank-change").hidden = !reward;
     renderRankPrize(snapshot);
     homeButton.disabled = Boolean(reward);
     byId("rank-close").disabled = Boolean(reward);
     byId("rank-info").disabled = Boolean(reward);
-    byId("rank-award-icon").innerHTML = carrot;
     renderRankScore(snapshot);
     renderRankMultiplier(animated ? reward.before.lastMultiplier || reward.multiplier : snapshot.nextMultiplier, !animated);
     renderPodium(snapshot);
@@ -1962,6 +1988,7 @@
     if (!element || mechanicIntro.open || roundStatus() !== "active") return;
     const source = cellElements.get(element.dataset.cell)?.at;
     if (!source) return;
+    brightenBoardOnInput(element);
     drag = { id: event.pointerId, source, element, x: event.clientX, y: event.clientY };
     element.setPointerCapture(event.pointerId);
   });
