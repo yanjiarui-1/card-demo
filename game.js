@@ -772,7 +772,6 @@
       if (round !== current || !dragLesson) return;
       guideReady = true;
       refreshDragGuide();
-      if (!feedbackText.textContent) setFeedback("");
     };
     if (effectsEnabled()) setTimeout(showGuide, 570);
     else showGuide();
@@ -819,22 +818,27 @@
     if (!move) return;
     const source = cellElements.get(keyFor(move.from)).element;
     const target = cellElements.get(keyFor(move.to)).element;
+    const bounds = [source, target].map((element) => element.getBoundingClientRect());
+    const viewport = document.documentElement;
+    if (bounds.some(({ width, height, left, right, top, bottom }) =>
+      width < 16 || height < 16 || left < 0 || top < 0 ||
+      right > viewport.clientWidth || bottom > viewport.clientHeight)) {
+      if (feedback.classList.contains("guide-caption")) setFeedback("");
+      return;
+    }
     guideCells = [source, target];
     source.classList.add("guide-source");
     target.classList.add("guide-target");
     const area = dragGuide.parentElement.getBoundingClientRect();
-    const center = (element) => {
-      const rect = element.getBoundingClientRect();
-      return [rect.left + rect.width / 2 - area.left, rect.top + rect.height / 2 - area.top];
-    };
-    const [x, y] = center(source);
-    const [endX, endY] = center(target);
+    const [[x, y], [endX, endY]] = bounds.map(({ left, top, width, height }) =>
+      [left + width / 2 - area.left, top + height / 2 - area.top]);
     dragGuide.style.setProperty("--guide-x", `${x}px`);
     dragGuide.style.setProperty("--guide-y", `${y}px`);
     dragGuide.style.setProperty("--guide-dx", `${endX - x}px`);
     dragGuide.style.setProperty("--guide-dy", `${endY - y}px`);
     dragGuide.hidden = false;
-    updateDragSpotlight();
+    if (!feedbackText.textContent) setFeedback("");
+    else updateDragSpotlight();
   }
 
   function showMechanicIntro(key) {
@@ -2177,6 +2181,12 @@
   document.addEventListener("visibilitychange", updateMusic);
   document.addEventListener("visibilitychange", refreshRankCountdown);
   window.addEventListener("resize", refreshDragGuide);
+  window.addEventListener("pageshow", refreshDragGuide);
+  if (typeof ResizeObserver === "function") {
+    const guideObserver = new ResizeObserver(refreshDragGuide);
+    guideObserver.observe(board);
+    guideObserver.observe(holding);
+  }
   window.addEventListener("storage", (event) => {
     if (event.key !== runKey) return;
     if (rankVisible() && ranking.dataset.ended === "true") renderRankPrize(rankStore.snapshot());
