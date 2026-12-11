@@ -557,7 +557,6 @@
       ].filter(Boolean);
       element.setAttribute("aria-label", [labelFor(at), description, ...effects].join(language === "en" ? ", " : "，"));
     }
-    playfield.style.setProperty("--reserve-depth", Math.max(0, ...state.queues.map((queue) => queue.length - 1)));
     reserveRow.replaceChildren(...state.queues.map((queue, col) => {
       const el = document.createElement("div");
       const frozen = state.ice?.[col] > 0;
@@ -742,6 +741,7 @@
     dragLesson = testing || !seenDragGuides.has(stage) ? dragLessons.get(stage) ?? null : null;
     const level = levels[stage];
     state = withHoldingSlots(R.prepare(level));
+    playfield.style.setProperty("--reserve-depth", Math.max(0, ...state.queues.map((queue) => queue.length - 1)));
     starCapacity = window.CardRanking.starLimit(level.difficulty);
     stars = starCapacity;
     winReward = null;

@@ -249,11 +249,11 @@ body:has(.play:not([hidden])) {
   border-radius: 6px 6px 8px 8px;
 }
 .reserve-stack.empty::before {
-  position: absolute; content: ""; inset: 1px 1px auto; height: var(--reserve-face-height);
+  position: absolute; content: ""; inset: auto 1px 0; height: var(--reserve-face-height);
   border-radius: 5px; background: #f5eee6;
 }
 .reserve-card {
-  position: absolute; inset: calc(1px + var(--layer, 0) * var(--reserve-edge-height)) 1px auto;
+  position: absolute; inset: auto 1px calc(var(--layer, 0) * var(--reserve-edge-height));
   height: var(--reserve-face-height); border-radius: 6px;
 }
 .reserve-card.card-back {
@@ -263,15 +263,15 @@ body:has(.play:not([hidden])) {
   border: 2px solid #fffcf4;
   box-shadow: inset 0 0 0 1px #489e96, 0 1px 1px #356b67;
 }
-.reserve-preview { overflow: hidden; background: #fffaf2; box-shadow: 0 1px 1px #927c68; }
+.reserve-preview { overflow: hidden; box-shadow: 0 1px 1px #927c68; }
 .reserve-preview .tile {
   top: auto;
   height: calc(var(--card-width) / .82);
-  border-radius: clamp(7px, 1.9vw, 13px);
+  border-radius: inherit;
   border: 1px solid #ddcabc;
   border-bottom-color: #c0a78d;
 }
-.reserve-preview .tile.tray { border-color: #dbb777; }
+.reserve-preview .tile.tray { border: 1px solid #dbb777; }
 .reserve-preview .tile.mystery { border-color: #8b72a4; }
 .reserve-preview .theme-image, .reserve-preview .glyph, .reserve-preview .mystery-mark { transform: translateY(9%); }
 .reserve-preview .card-badges { visibility: hidden; }
