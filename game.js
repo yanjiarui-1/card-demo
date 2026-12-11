@@ -8,6 +8,8 @@
   const localizedTheme = (index) => window.CardText.themeFor(language, themes[index]);
   const categoryName = (color) => localizedTheme(stage).items["abcdef".indexOf(color)];
   const byId = (id) => document.getElementById(id);
+  const playfield = byId("playfield");
+  const reserveRow = byId("reserve");
   const board = byId("board");
   const holding = byId("holding");
   const dragGuide = byId("drag-guide");
@@ -381,30 +383,26 @@
     return images;
   }
 
-  function makeTile(card) {
+  function makeTile(card, preview = false) {
     const el = document.createElement("span");
     el.className = card.faceDown ? "tile mystery" : card.rockGroup ? "tile rock" :
       card.cap ? "tile tray" : card.wild ? "tile wild" : "tile";
     el.dataset.cardId = card.id;
     el.setAttribute("aria-hidden", "true");
+    if (preview && card.cap) return el;
     if (card.faceDown) {
       el.innerHTML = '<span class="mystery-mark">?</span>';
       return el;
     }
     const theme = themes[stage];
     if (card.cap) {
-      const emblem = document.createElement("img");
-      emblem.className = "tray-emblem";
-      emblem.alt = "";
-      emblem.draggable = false;
-      emblem.src = themeImage(theme.id, theme.variants[card.color][0]);
       const name = document.createElement("span");
       name.className = "tray-name";
       name.textContent = categoryName(card.color);
       const count = document.createElement("span");
       count.className = "tray-count";
       count.textContent = `${card.count}/${card.cap}`;
-      el.append(emblem, name, count);
+      el.append(name, count);
     } else if (card.color) {
       el.classList.add("themed");
       const image = document.createElement("img");
@@ -516,8 +514,8 @@
     cellElements = new Map();
     board.replaceChildren();
     holding.replaceChildren();
-    byId("playfield").style.setProperty("--cols", state.grid.length);
-    byId("playfield").style.setProperty("--rows", state.rows);
+    playfield.style.setProperty("--cols", state.grid.length);
+    playfield.style.setProperty("--rows", state.rows);
     for (let row = state.rows - 1; row >= 0; row--) {
       state.grid.forEach((_, col) => makeCell(R.board(col, row), board));
     }
@@ -559,15 +557,23 @@
       ].filter(Boolean);
       element.setAttribute("aria-label", [labelFor(at), description, ...effects].join(language === "en" ? ", " : "，"));
     }
-    byId("reserve").replaceChildren(...state.queues.map((queue, col) => {
+    playfield.style.setProperty("--reserve-depth", Math.max(0, ...state.queues.map((queue) => queue.length - 1)));
+    reserveRow.replaceChildren(...state.queues.map((queue, col) => {
       const el = document.createElement("div");
       const frozen = state.ice?.[col] > 0;
       const next = queue[0];
-      el.className = `reserve-stack${frozen ? " frozen" : ""}`;
+      el.className = `reserve-stack${next ? "" : " empty"}${frozen ? " frozen" : ""}`;
+      for (let layer = queue.length - 1; layer > 0; layer--) {
+        const edge = document.createElement("span");
+        edge.className = "reserve-edge";
+        edge.style.setProperty("--layer", layer);
+        edge.setAttribute("aria-hidden", "true");
+        el.append(edge);
+      }
       if (next) {
         const preview = document.createElement("span");
         preview.className = "reserve-preview";
-        preview.append(makeTile(next));
+        preview.append(makeTile(next, true));
         el.append(preview);
       }
       if (frozen) {
@@ -580,7 +586,8 @@
       el.setAttribute("role", "img");
       const kind = next?.faceDown ? "问号牌" : next?.cap ? "托盘牌" :
         next?.wild ? "万能牌" : next?.rockGroup ? "石头" : "物品牌";
-      const label = next ? t("第 {0} 列下一张：{1}", col + 1, t(kind)) : t("第 {0} 列候补已空", col + 1);
+      const label = next ? `${t("第 {0} 列候补 {1} 张", col + 1, queue.length)} · ${t("下一张：{0}", t(kind))}`
+        : t("第 {0} 列候补已空", col + 1);
       el.setAttribute("aria-label", frozen ? `${label} · ${t("冰冻期间暂停补牌")}` : label);
       return el;
     }));
@@ -1163,7 +1170,7 @@
     }
     const reserve = new Map();
     const decks = [];
-    const stacks = byId("reserve").children;
+    const stacks = reserveRow.children;
     state.queues.forEach((queue, col) => {
       const front = stacks[col].querySelector(".reserve-preview");
       if (!front) return;

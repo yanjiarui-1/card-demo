@@ -215,12 +215,15 @@ body:has(.play:not([hidden])) {
 .table-area { position: relative; min-width: 0; min-height: 0; }
 .playfield {
   --cols: 3; --rows: 3;
+  --reserve-depth: 0;
+  --reserve-edge-height: min(4px, calc(24px / max(1, var(--reserve-depth))));
+  --reserve-stack-height: calc(var(--reserve-depth) * var(--reserve-edge-height));
   --field-width: calc(min(100vw, 620px) - 24px);
   --field-height: calc(var(--play-viewport-height) - var(--control-size) - 147px);
   --gap: clamp(3px, min(var(--field-width) * .0155, var(--field-height) * .02), 9px);
   --inset: clamp(4px, min(var(--field-width) * .022, var(--field-height) * .02), 11px);
   --slot-size: var(--control-size);
-  --panel-overhead: calc(106px + var(--slot-size) + 2 * var(--inset) + var(--gap) * (var(--rows) - 1));
+  --panel-overhead: calc(106px + var(--slot-size) + 2 * var(--inset) + var(--gap) * (var(--rows) - 1) + var(--reserve-stack-height));
   --card-width: max(17px, min(112px,
     calc((var(--field-width) - 2 * var(--inset) - 2px - (var(--cols) - 1) * var(--gap)) / var(--cols)),
     calc((var(--field-height) - var(--panel-overhead)) * .82 / var(--rows))));
@@ -236,14 +239,27 @@ body:has(.play:not([hidden])) {
   box-shadow: 0 2px 0 #dfcab980, var(--shadow);
 }
 .reserve-row, .board { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, var(--card-width))); gap: var(--gap); justify-content: center; }
-.reserve-row { margin: 1px 0 7px; }
+.reserve-row {
+  --reserve-face-height: clamp(15px, calc(var(--card-width) * .41), 48px);
+  margin: 1px 0 7px;
+}
 .reserve-stack {
   position: relative;
-  height: clamp(15px, calc(var(--card-width) * .41), 48px);
+  height: calc(var(--reserve-face-height) + var(--reserve-stack-height));
   border-radius: 6px 6px 8px 8px;
-  background: #f3ebe2;
 }
-.reserve-preview { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.reserve-stack.empty::before {
+  position: absolute; content: ""; inset: auto 0 0; height: var(--reserve-face-height);
+  border-radius: inherit; background: #f3ebe2;
+}
+.reserve-edge {
+  position: absolute; inset-inline: 1px;
+  bottom: calc(var(--reserve-face-height) + (var(--layer) - 1) * var(--reserve-edge-height) - 3px);
+  height: calc(var(--reserve-edge-height) + 3px);
+  border-radius: 6px 6px 0 0; border: 1px solid #619285;
+  background: #a6cbbd; box-shadow: inset 0 1px #edf7ed;
+}
+.reserve-preview { position: absolute; inset: auto 0 0; height: var(--reserve-face-height); overflow: hidden; border-radius: inherit; }
 .reserve-preview .tile {
   top: auto;
   height: calc(var(--card-width) / .82);
@@ -252,16 +268,15 @@ body:has(.play:not([hidden])) {
   border-bottom-color: #c0a78d;
 }
 .reserve-preview .tile.tray { border-color: #dbb777; }
-.reserve-preview .tray-emblem { opacity: .92; }
 .reserve-preview .tile.mystery { border-color: #8b72a4; }
 .reserve-preview .theme-image, .reserve-preview .glyph, .reserve-preview .mystery-mark { transform: translateY(9%); }
-.reserve-preview .tray-name, .reserve-preview .tray-count, .reserve-preview .card-badges { visibility: hidden; }
+.reserve-preview .card-badges { visibility: hidden; }
 .reserve-preview::after {
   position: absolute; content: ""; inset: 0; border-radius: inherit;
   box-shadow: inset 0 4px 6px -2px #75583d46;
 }
 .reserve-frost {
-  position: absolute; top: 2px; right: 3px; display: grid; place-items: center; padding: 2px;
+  position: absolute; bottom: 2px; right: 3px; display: grid; place-items: center; padding: 2px;
   border-radius: 50%; background: #e4f4ff; color: #20587d;
 }
 .reserve-stack.frozen .reserve-preview::after {
@@ -329,9 +344,6 @@ body:has(.play:not([hidden])) {
   padding: 1px 2px; text-align: center;
 }
 .tile.tray::before { opacity: .35; }
-.tray-emblem {
-  position: absolute; bottom: 3%; right: 9%; width: 46%; height: 46%; object-fit: contain; opacity: .27;
-}
 .tray-name {
   position: relative; max-width: 100%; overflow-wrap: anywhere;
   font-size: clamp(8px, calc(var(--card-width) * .17), 15px); line-height: 1.1;

@@ -19,7 +19,7 @@
     "万能牌可以填入任意托盘一格。先看看哪类物品不够，把万能牌留给它。": "A wild card fills one space in any tray. Check which category is short and save the wild for it.",
     "胡萝卜耗尽了": "Out of carrots", "胡萝卜已经用完，复活后可以继续整理。": "Your carrots are gone. Revive to keep sorting.",
     "胡萝卜耗尽时，本局失败。可以看广告复活或重开本关。": "Running out of carrots ends the round. Watch an ad to revive or restart the level.",
-    "各列候补牌": "Reserve cards by column", "第 {0} 列下一张：{1}": "Column {0} next: {1}",
+    "各列候补牌": "Reserve cards by column", "下一张：{0}": "Next: {0}",
     "物品牌": "Item card", "托盘牌": "Tray card",
     "第 {0} 列候补已空": "Column {0}'s reserve is empty",
     "看广告复活": "Watch an ad to revive", "复活继续": "Revive and continue", "补满胡萝卜 · 加 5 步": "Refill all carrots · Add 5 moves",
