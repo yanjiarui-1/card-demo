@@ -2,6 +2,12 @@
   "use strict";
 
   const english = {
+    "冰钥双门": "Two frozen keys", "石门藏钥": "Key cache", "双钥翻窗": "Twin reveal", "五艺合流": "Five skills together",
+    "两把钥匙分别冻在一层冰和两层冰里。先收齐一类取出第一把，归类开锁，再找第二把。": "Complete a tray to release the first key from the thin ice. Sort it to unlock a new tray and work towards the second key.",
+    "石缝里的钥匙记号指向这一列的下一张钥匙牌。用锤子敲开石头，再把钥匙归类。": "A key marked on a rock shows a key card is next in its column. Break the rock, then sort the key.",
+    "两张问号夹着一张可以归类的牌。移走中间的牌，同时翻出两把钥匙。": "Sort the card between the two mysteries to reveal both keys.",
+    "冰、锁、石头、问号和万能牌同场。先从能归类的邻牌和能敲开的石头入手。": "Ice, locks, rocks, mysteries and wilds share this board. Start with a matching neighbor or a reachable rock.",
+    "石缝下有钥匙": "Key beneath the rock", "敲开这块石头，带出钥匙": "Break this rock to uncover the key",
     "按住图片，拖到同类托盘": "Hold a card and drag it to the matching tray",
     "按住图片，拖到空的暂存位": "Hold a card and drag it to the empty holding slot",
     "新玩法": "New mechanic", "点击任意处开始": "Tap anywhere to start",
@@ -180,6 +186,8 @@
     "Hidden hammer", "Which side to reveal?", "Two frozen mysteries", "Two hidden keys", "Last move through ice",
     "One wild slot", "Wild icebreaker", "Save it for the lock", "Wild after the hammer", "Reveal before using the wild",
   ];
+
+  levelTitles.push(...["The last gap","Two trays apart","Count the gap","Third destination","One later fill","Staggered keys","Shallow ice","One thaw away","The second ice line","Key order","After the thaw","The key at the edge","Taking turns","Keep a tray open","Two gates together","Key in the rock","Near rock first","Follow the key","Room to land","The left handle","One easy strike","Around the gate","Two openings","Which falls first","Rock gate relay","Two keys in one reveal","Side by side","Between the keys","Reveal then sort","Twin latches","Afternoon reveal","Sort the middle","Leave a flank free","One latch first","When keys meet","Five skills together","Clear the thin ice","Back at the rock gate","Reveal a route","The late wild","Terrace interlude","Last key","Mystery on ice","Before the finale","A hundred trays"]);
 
   function translate(language, phrase, values = []) {
     const text = language === "en" ? english[phrase] ?? phrase : phrase;

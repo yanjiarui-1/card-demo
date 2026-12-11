@@ -64,6 +64,10 @@
     { id: "four-seasons", name: "四季收纳", items: ["春苗", "夏扇", "秋南瓜", "冬雪球", "木收纳盒", "藤提篮"] },
   ].map((theme) => ({ ...theme, variants: { ...defaultVariants, ...theme.variants } }));
 
+  // Revisit familiar collections in the advanced combination chapters.
+  const revisits = [17,34,25,16,4,47,9,26,43,5,22,39,33,18,35,52,14,31,48,45,27,44,6,23,46,8,19,36,53,15,32,49,11,28,54,7,37,41,38,29,3,12,16,33,53];
+  themes.push(...revisits.map(index => themes[index]));
+
   if (typeof module !== "undefined" && module.exports) module.exports = themes;
   else root.CardThemes = themes;
 })(globalThis);

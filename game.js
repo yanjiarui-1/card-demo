@@ -65,6 +65,10 @@
     lock: ["锁与钥匙", "把钥匙牌放进同类托盘，就能解开相同编号的锁。双锁要两把钥匙。"],
     rock: ["石头与锤子", "一把锤子可以敲碎任意一块可操作的石头。石头让出格子，原来的牌仍可归类。"],
     mystery: ["问号牌", "从问号牌的上、下、左、右归类移走一张牌，或收齐紧邻的托盘，就能翻开问号。"],
+    frostKeys: ["冰钥双门", "两把钥匙分别冻在一层冰和两层冰里。先收齐一类取出第一把，归类开锁，再找第二把。"],
+    keyCache: ["石门藏钥", "石缝里的钥匙记号指向这一列的下一张钥匙牌。用锤子敲开石头，再把钥匙归类。"],
+    twinReveal: ["双钥翻窗", "两张问号夹着一张可以归类的牌。移走中间的牌，同时翻出两把钥匙。"],
+    confluence: ["五艺合流", "冰、锁、石头、问号和万能牌同场。先从能归类的邻牌和能敲开的石头入手。"],
     wild: ["万能牌", "万能牌可以填入任意托盘一格。先看看哪类物品不够，把万能牌留给它。"],
   };
   const savedMechanics = readSaved(mechanicKey);
@@ -446,7 +450,12 @@
 
   const keyFor = (at) => at.zone === "hold" ? `h${at.slot}` : `c${at.col}r${at.row}`;
   const labelFor = (at) => at.zone === "hold" ? t("暂存位 {0}", at.slot + 1) : t("第 {0} 列，距底 {1} 格", at.col + 1, at.row + 1);
-  const rockCache = (at) => at.zone === "board" && R.get(state, at)?.rockGroup && state.queues[at.col][0]?.hammerGroup;
+  function rockCache(at) {
+    if (at.zone !== "board" || !R.get(state, at)?.rockGroup) return null;
+    const next = state.queues[at.col][0];
+    if (next?.hammerGroup) return "hammer";
+    return stage >= 70 && next?.keyGroup && !next.faceDown ? "key" : null;
+  }
 
   function makeCell(at, parent) {
     const element = document.createElement("button");
@@ -543,7 +552,7 @@
         const marker = document.createElement("span");
         marker.className = "rock-cache";
         marker.setAttribute("aria-hidden", "true");
-        marker.innerHTML = hammerIcon;
+        marker.innerHTML = cache === "key" ? keyIcon : hammerIcon;
         element.append(marker);
       }
       const description = !card ? t("空位") : card.faceDown ? t("问号牌，类别隐藏") : card.rockGroup ? t("石头") : card.wild ? t("万能牌") : card.cap
@@ -553,7 +562,7 @@
         ...locks.map((group) => t("{0} 号锁", group)),
         !card?.faceDown && card?.keyGroup ? t("{0} 号钥匙", card.keyGroup) : "",
         !card?.faceDown && card?.hammerGroup ? t("带锤子") : "",
-        cache ? t("石缝下有锤子") : "",
+        cache ? t(cache === "key" ? "石缝下有钥匙" : "石缝下有锤子") : "",
       ].filter(Boolean);
       element.setAttribute("aria-label", [labelFor(at), description, ...effects].join(language === "en" ? ", " : "，"));
     }
@@ -741,7 +750,6 @@
     dragLesson = testing || !seenDragGuides.has(stage) ? dragLessons.get(stage) ?? null : null;
     const level = levels[stage];
     state = withHoldingSlots(R.prepare(level));
-    playfield.style.setProperty("--reserve-depth", Math.max(0, ...state.queues.map((queue) => queue.length - 1)));
     starCapacity = window.CardRanking.starLimit(level.difficulty);
     stars = starCapacity;
     winReward = null;
@@ -754,6 +762,9 @@
       state = withHoldingSlots(state);
       undoHistory = formalRun.undoHistory ?? [];
     }
+    const originalDepth = Math.max(0, ...level.reserve.map(column => column.trim().split(/\s+/).length - 1));
+    const savedDepth = Math.max(0, ...state.queues.map(queue => queue.length - 1));
+    playfield.style.setProperty("--reserve-depth", Math.max(originalDepth, savedDepth));
     updateStageTag();
     byId("stage-name").textContent = `LEVEL ${stage + 1}`;
     home.hidden = true;
@@ -861,6 +872,10 @@
       mystery: [["mystery", "<strong>?</strong>"]],
       wild: [["wild", makeTile({ wild: true }).innerHTML]],
     };
+    tokens.frostKeys = [tokens.ice[0], tokens.lock[1]];
+    tokens.keyCache = [tokens.rock[0], tokens.lock[1]];
+    tokens.twinReveal = [tokens.mystery[0], tokens.lock[1], tokens.mystery[0]];
+    tokens.confluence = [tokens.ice[0], tokens.rock[1], tokens.wild[0]];
     art.replaceChildren(...tokens[key].map(([kind, graphic]) => {
       const token = document.createElement("span");
       token.className = `mechanic-token mechanic-${kind}`;
@@ -928,7 +943,8 @@
     }
     if (selected && tryPlacement(selected, at)) return;
     if (card?.rockGroup) {
-      setFeedback(t(rockCache(at) ? "石缝露出锤柄，敲开会带出另一把锤子" : "把带锤子的牌移到石头上"), "warn");
+      const cache = rockCache(at);
+      setFeedback(t(cache === "key" ? "敲开这块石头，带出钥匙" : cache ? "石缝露出锤柄，敲开会带出另一把锤子" : "把带锤子的牌移到石头上"), "warn");
       return;
     }
     if (R.same(selected, at)) {
