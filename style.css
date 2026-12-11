@@ -260,19 +260,16 @@ body:has(.play:not([hidden])) {
   background: repeating-linear-gradient(45deg, transparent 0 9px, #226f7047 9px 10px),
     repeating-linear-gradient(-45deg, transparent 0 9px, #226f7047 9px 10px),
     linear-gradient(160deg, #b6ebda, #76c9be);
-  border: 2px solid #fffcf4;
-  box-shadow: inset 0 0 0 1px #489e96, 0 1px 1px #356b67;
+  border: 1px solid #528f89;
+  box-shadow: inset 0 0 0 1px #8ad3c9;
 }
-.reserve-preview { overflow: hidden; box-shadow: 0 1px 1px #927c68; }
-.reserve-preview .tile {
+.reserve-preview { overflow: hidden; }
+.reserve-card.reserve-preview .tile {
   top: auto;
   height: calc(var(--card-width) / .82);
-  border-radius: inherit;
-  border: 1px solid #ddcabc;
-  border-bottom-color: #c0a78d;
+  border-radius: 0;
+  border: 0;
 }
-.reserve-preview .tile.tray { border: 1px solid #dbb777; }
-.reserve-preview .tile.mystery { border-color: #8b72a4; }
 .reserve-preview .theme-image, .reserve-preview .glyph, .reserve-preview .mystery-mark { transform: translateY(9%); }
 .reserve-preview .card-badges { visibility: hidden; }
 .reserve-preview::after {

@@ -359,7 +359,7 @@
     if (!sources.length) return false;
     const adjustable = adjustableReserve(state, fresh);
     const front = state.queues[col][0];
-    if (front && !adjustable.some((entry) => entry.col === col && entry.index === 0)) return false;
+    if (!front || !adjustable.some((entry) => entry.col === col && entry.index === 0)) return false;
 
     const candidates = adjustable.filter(({ card }) => card.cap);
     candidates.sort((a, b) => Number(b.card.color === piece.color) - Number(a.card.color === piece.color) ||
@@ -375,8 +375,7 @@
       if (nodes < 1) break;
       if (card === front) continue;
       const queues = state.queues.map((queue) => [...queue]);
-      if (front) queues[source][index] = front;
-      else queues[source].splice(index, 1);
+      queues[source][index] = front;
       queues[col][0] = card;
       if (opensTray(queues)) {
         state.queues = queues;

@@ -32,7 +32,7 @@
     { name: "借位交接", chapter: "归类与暂存",
       note: "暂存一张牌，带出上方露出的托盘。有了托盘就可以先归类，腾出暂存位。",
       rows: 3, slots: 2, budget: 19, requiresHolding: true, openingTrays: 2,
-      grid: ["a c b", "b d c", "c b e", "a d e"], reserve: ["a3 d c", "b3", "c4 a", "d3 e2"] },
+      grid: ["a c b", "b d c", "c b e", "a d e"], reserve: ["a3 d c", "b3 e2", "c4 a", "d3"] },
     { name: "省着走", chapter: "归类与暂存",
       note: "有托盘可归的物件可以直接归并。挪位也会花掉一步。",
       rows: 3, slots: 2, budget: 21, openingTrays: 2,
