@@ -241,32 +241,6 @@
     }
   }
 
-  function prepareOpeningTray(state, from, piece) {
-    const visible = [...state.grid, state.held].flat().filter((card) => card?.color && !card.cap &&
-      !card.faceDown && !card.hammerGroup && !isLocked(state, card));
-    const supply = new Map();
-    for (const card of visible) supply.set(card.color, (supply.get(card.color) ?? 0) + 1);
-    let selected;
-    state.queues.forEach((queue, col) => queue.forEach((card, index) => {
-      if (!card.cap || isLocked(state, card)) return;
-      const available = supply.get(card.color) ?? 0;
-      if (!available) return;
-      const score = Number(card.color === piece.color) * 4 + Math.min(1, available / card.cap) +
-        Number(col === from.col) * .05;
-      if (!selected || score > selected.score) selected = { col, index, score };
-    }));
-    if (!selected) return false;
-
-    // Move an existing tray forward without changing the number of any kind of card.
-    const destination = state.queues[from.col];
-    const source = state.queues[selected.col];
-    const [tray] = source.splice(selected.index, 1);
-    if (source !== destination && destination.length) source.splice(selected.index, 0, destination.shift());
-    destination.unshift(tray);
-    state.openingTrays--;
-    return true;
-  }
-
   function remainingRequiredMoves(state) {
     let moves = 0;
     for (const card of cardsIn(state)) {
@@ -316,21 +290,24 @@
     };
   }
 
-  function prepareCloseFinish(state) {
+  function adjustableReserve(state, fresh) {
+    return state.queues.flatMap((queue, col) => state.ice?.[col] ? [] :
+      queue.flatMap((card, index) => (index > 0 || fresh[col]) && card.color &&
+        !card.keyGroup && !card.lockGroup && !card.hammerGroup && !card.faceDown
+        ? [{ card, col, index }] : []));
+  }
+
+  function prepareCloseFinish(state, fresh) {
     if (!state.steps || state.steps > 17 || state.wildShortage) return false;
     const spareAtBest = state.steps - remainingRequiredMoves(state);
     if (spareAtBest < 0 || spareAtBest > 3) return false;
 
-    // Only swap ordinary queued items or trays. Leave keys, locks, stones, ice and mysteries in place.
-    const movable = (card) => card?.color && !card.keyGroup && !card.lockGroup && !card.hammerGroup && !card.faceDown;
-    const reserve = state.queues.flatMap((queue, col) => state.ice?.[col] ? [] :
-      queue.flatMap((card, index) => movable(card) ? [{ card, col, index }] : []));
-    const incoming = ({ col, index }) => index < state.rows - state.grid[col].filter(Boolean).length;
+    const reserve = adjustableReserve(state, fresh);
     const swaps = [];
     reserve.forEach((target, i) => {
-      if (!incoming(target)) return;
+      if (target.index !== 0) return;
       reserve.forEach((other, j) => {
-        if ((j > i || !incoming(other)) &&
+        if ((j > i || other.index > 0) &&
             (target.card.color !== other.card.color || target.card.cap !== other.card.cap)) {
           swaps.push([target, other]);
         }
@@ -338,14 +315,9 @@
     });
     if (!swaps.length) return false;
 
-    const preview = (queues) => {
-      const sample = { ...state, grid: state.grid.map((col) => [...col]), queues: queues.map((queue) => [...queue]) };
-      settle(sample);
-      return sample;
-    };
     let nodes = 700;
     const shortest = finishSearch(() => nodes-- > 0);
-    const base = shortest(preview(state.queues));
+    const base = shortest(state);
     if (base === undefined || state.steps - base === 0 || state.steps - base === 1) return false;
 
     // With spare moves, aim for one left. If FIFO is stuck, take any proven recovery.
@@ -354,7 +326,7 @@
       const queues = state.queues.map((queue) => [...queue]);
       queues[a.col][a.index] = b.card;
       queues[b.col][b.index] = a.card;
-      const length = shortest(preview(queues));
+      const length = shortest({ ...state, queues });
       if (length === undefined) break;
       if (!Number.isFinite(length)) continue;
       const spare = state.steps - length;
@@ -376,71 +348,40 @@
     }));
   }
 
-  function rescueRefill(state, col, piece) {
-    if (state.ice?.[col] || state.held.filter(Boolean).length < 2 || state.steps < remainingRequiredMoves(state)) return false;
-    const preview = (queues) => {
-      const sample = { ...state, grid: state.grid.map((lane) => [...lane]), queues };
-      settle(sample);
-      return sample;
-    };
-    const copyQueues = () => state.queues.map((queue) => [...queue]);
-    if (hasSortingMove(preview(copyQueues()))) return false;
+  function prepareHoldingPreview(state, fresh, col, piece, teaching) {
+    const slot = state.held.findIndex((card, index) => !card && !isHoldLocked(state, index));
+    if (!fresh[col] || state.ice?.[col] || slot < 0 ||
+        state.steps <= remainingRequiredMoves(state) || (!teaching && hasSortingMove(state))) return false;
 
-    // The original cards remain in circulation. Frozen queues and mechanic cards keep their order.
-    const movable = (card) => card.color && !card.keyGroup && !card.lockGroup && !card.hammerGroup && !card.faceDown;
+    const to = hold(slot);
+    const sources = state.grid[col].map((_, row) => board(col, row))
+      .filter((from) => check(state, from, to)?.kind === "hold");
+    if (!sources.length) return false;
+    const adjustable = adjustableReserve(state, fresh);
     const front = state.queues[col][0];
-    const candidates = state.queues.flatMap((queue, source) => state.ice?.[source] ? [] :
-      queue.flatMap((card, slot) => movable(card) && (source !== col || slot !== 0) ?
-        [{ card, source, slot }] : []));
-    candidates.sort((a, b) => Number(Boolean(b.card.cap)) - Number(Boolean(a.card.cap)) ||
-      Number(b.card.color === piece.color) - Number(a.card.color === piece.color) ||
-      Number(b.source === col) - Number(a.source === col));
+    if (front && !adjustable.some((entry) => entry.col === col && entry.index === 0)) return false;
+
+    const candidates = adjustable.filter(({ card }) => card.cap);
+    candidates.sort((a, b) => Number(b.card.color === piece.color) - Number(a.card.color === piece.color) ||
+      Number(b.col === col) - Number(a.col === col));
     let nodes = 1800;
     const shortest = finishSearch(() => nodes-- > 0);
-    const keepsSolution = (queues) => {
-      const settled = preview(queues.map((queue) => [...queue]));
-      if (!hasSortingMove(settled) || !Number.isFinite(shortest(settled))) return false;
-      state.queues = queues;
-      return true;
-    };
-    for (const { source, slot } of candidates) {
-      const queues = copyQueues();
-      const [card] = queues[source].splice(slot, 1);
-      if (front && movable(front) && source !== col) queues[source].splice(slot, 0, queues[col].shift());
-      queues[col].unshift(card);
-      if (keepsSolution(queues)) return true;
+    const opensTray = (queues) => sources.some((from) => {
+      const { next } = applyMove({ ...state, queues }, from, to, false, false);
+      return hasSortingMove(next) && Number.isFinite(shortest(next));
+    });
+    if (front?.cap && opensTray(state.queues)) return false;
+    for (const { card, col: source, index } of candidates) {
       if (nodes < 1) break;
-    }
-    // On plain boards with no trays in play, a single swap may leave the other trays
-    // buried in full columns. Try routing those trays through the column that just opened.
-    const queued = state.queues.flat();
-    if (state.ice?.some(Boolean) || queued.some((card) => !movable(card)) ||
-        state.grid.some((column) => column.some((card) => card?.cap))) return false;
-    const trays = queued.filter((card) => card.cap);
-    if (!trays.length) return false;
-    const supply = new Map();
-    for (const card of [...state.grid.flat(), ...state.held].filter(Boolean)) {
-      supply.set(card.color, (supply.get(card.color) ?? 0) + 1);
-    }
-    const bySupply = [...trays].sort((a, b) => (supply.get(b.color) ?? 0) / b.cap - (supply.get(a.color) ?? 0) / a.cap);
-    nodes = 6500;
-    for (const { card: first } of candidates.filter(({ card }) => card.cap)) {
-      const rest = bySupply.filter((tray) => tray !== first);
-      const sets = [[first], [first, ...rest], [first, ...[...rest].reverse()]];
-      for (const set of sets) {
-        const queues = state.queues.map((queue) => queue.filter((card) => !set.includes(card)));
-        queues[col].unshift(...set);
-        if (keepsSolution(queues)) return true;
+      if (card === front) continue;
+      const queues = state.queues.map((queue) => [...queue]);
+      if (front) queues[source][index] = front;
+      else queues[source].splice(index, 1);
+      queues[col][0] = card;
+      if (opensTray(queues)) {
+        state.queues = queues;
+        return true;
       }
-      const items = queued.filter((card) => !card.cap).sort((a, b) =>
-        Number(b.color === first.color) - Number(a.color === first.color));
-      for (let offset = 0; offset < state.queues.length && nodes > 0; offset++) {
-        const queues = state.queues.map(() => []);
-        queues[col].push(first, ...rest);
-        items.forEach((card, i) => queues[(i + offset) % queues.length].push(card));
-        if (keepsSolution(queues)) return true;
-      }
-      if (nodes < 1) break;
     }
     return false;
   }
@@ -508,12 +449,18 @@
     }
     const parked = action.kind === "hold" && from.zone === "board";
     if (parked && next.closeFinish === "waiting") next.closeFinish = "ready";
-    const openingTray = next.openingTrays > 0 && parked &&
-      !next.ice?.[from.col] && prepareOpeningTray(next, from, piece);
-    const closeRefill = adaptive && next.closeFinish === "ready" && action.cost > 0 && !openingTray &&
-      prepareCloseFinish(next);
-    const assistedRefill = adaptive && parked && !openingTray && !closeRefill && rescueRefill(next, from.col, piece);
     const refill = settle(next);
+    // Deal the displayed cards first. Only unshown cards may be adjusted before the next preview.
+    const openingTray = parked && next.openingTrays > 0 && state.queues[from.col][0]?.cap &&
+      refill.includes(state.queues[from.col][0].id);
+    if (parked && next.openingTrays > 0) next.openingTrays--;
+    let assistedRefill = false;
+    let closeRefill = false;
+    if (adaptive && action.cost > 0 && refill.length && next.steps && next.collected < next.goal) {
+      const fresh = next.queues.map((queue, col) => queue[0] !== state.queues[col][0]);
+      assistedRefill = parked && prepareHoldingPreview(next, fresh, from.col, piece, next.openingTrays > 0);
+      closeRefill = !assistedRefill && next.closeFinish === "ready" && prepareCloseFinish(next, fresh);
+    }
     return { next, action, completed, refill, piece, target, thawed, unlocked, broken, revealed, openingTray, closeRefill, assistedRefill };
   }
 

@@ -393,13 +393,18 @@
     }
     const theme = themes[stage];
     if (card.cap) {
+      const emblem = document.createElement("img");
+      emblem.className = "tray-emblem";
+      emblem.alt = "";
+      emblem.draggable = false;
+      emblem.src = themeImage(theme.id, theme.variants[card.color][0]);
       const name = document.createElement("span");
       name.className = "tray-name";
       name.textContent = categoryName(card.color);
       const count = document.createElement("span");
       count.className = "tray-count";
       count.textContent = `${card.count}/${card.cap}`;
-      el.append(name, count);
+      el.append(emblem, name, count);
     } else if (card.color) {
       el.classList.add("themed");
       const image = document.createElement("img");
@@ -557,13 +562,13 @@
     byId("reserve").replaceChildren(...state.queues.map((queue, col) => {
       const el = document.createElement("div");
       const frozen = state.ice?.[col] > 0;
-      el.className = `reserve-stack${queue.length ? "" : " empty"}${frozen ? " frozen" : ""}`;
-      for (let i = 0; i < Math.min(queue.length, 3); i++) {
-        const back = document.createElement("span");
-        back.className = "reserve-card card-back";
-        back.style.setProperty("--layer", i);
-        back.setAttribute("aria-hidden", "true");
-        el.append(back);
+      const next = queue[0];
+      el.className = `reserve-stack${frozen ? " frozen" : ""}`;
+      if (next) {
+        const preview = document.createElement("span");
+        preview.className = "reserve-preview";
+        preview.append(makeTile(next));
+        el.append(preview);
       }
       if (frozen) {
         const badge = document.createElement("span");
@@ -573,7 +578,10 @@
         el.append(badge);
       }
       el.setAttribute("role", "img");
-      el.setAttribute("aria-label", `${t(queue.length ? "第 {0} 列有候补牌" : "第 {0} 列候补已空", col + 1)}${frozen ? ` · ${t("冰冻期间暂停补牌")}` : ""}`);
+      const kind = next?.faceDown ? "问号牌" : next?.cap ? "托盘牌" :
+        next?.wild ? "万能牌" : next?.rockGroup ? "石头" : "物品牌";
+      const label = next ? t("第 {0} 列下一张：{1}", col + 1, t(kind)) : t("第 {0} 列候补已空", col + 1);
+      el.setAttribute("aria-label", frozen ? `${label} · ${t("冰冻期间暂停补牌")}` : label);
       return el;
     }));
     byId("steps").textContent = state.steps;
@@ -1157,8 +1165,7 @@
     const decks = [];
     const stacks = byId("reserve").children;
     state.queues.forEach((queue, col) => {
-      const stack = stacks[col];
-      const front = [...stack.querySelectorAll(".reserve-card")].at(-1);
+      const front = stacks[col].querySelector(".reserve-preview");
       if (!front) return;
       const origin = front.getBoundingClientRect();
       decks[col] = origin;
@@ -1169,24 +1176,17 @@
 
   function animateRefill(tile, before, after, delay) {
     const dx = before.x + (before.width - after.width) / 2 - after.x;
-    const dy = before.y + (before.height - after.height) / 2 - after.y;
-    const cover = document.createElement("span");
-    cover.className = "deal-cover card-back";
-    tile.append(cover);
+    const dy = before.bottom - after.bottom;
+    const clip = Math.max(0, 100 * (1 - before.height / after.height));
     tile.classList.add("dealing");
-    const options = { duration: 325, delay, fill: "backwards" };
     const movement = tile.animate([
-      { transform: `translate(${dx}px,${dy}px) scale(.84,${before.height / after.height})`, offset: 0 },
-      { transform: "translateY(4px)", offset: 0.82 },
-      { transform: "translateY(0)", offset: 1 },
-    ], { ...options, easing: "cubic-bezier(.47,.1,.58,1)" });
-    cover.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.32 }, { opacity: 0, offset: 1 }], options);
-    const cleanUp = () => {
-      cover.remove();
-      tile.classList.remove("dealing");
-    };
+      { transform: `translate(${dx}px,${dy}px)`, clipPath: `inset(${clip}% 0 0)` },
+      { transform: "translateY(4px)", clipPath: "inset(0)", offset: .82 },
+      { transform: "translateY(0)", clipPath: "inset(0)" },
+    ], { duration: 325, delay, fill: "backwards", easing: "cubic-bezier(.47,.1,.58,1)" });
+    const cleanUp = () => tile.classList.remove("dealing");
     movement.finished.then(cleanUp, cleanUp);
-    return options.duration + delay;
+    return 325 + delay;
   }
 
   function animateMove(previous, detail, destination) {
@@ -1333,7 +1333,6 @@
     const messages = [];
     if (praise) messages.push(t(praise));
     if (detail.openingTray) messages.push(t("暂存后带出可用托盘"));
-    if (detail.assistedRefill) messages.push(t("候补已带出可归类的牌"));
     if (detail.unlocked) messages.push(t("已打开 {0} 号锁", detail.unlocked));
     if (detail.broken) messages.push(t("石头已敲碎 · 这张牌现在可以归类"));
     if (detail.revealed.length) messages.push(t("翻开 {0} 张问号牌", detail.revealed.length));
