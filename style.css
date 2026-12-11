@@ -216,7 +216,7 @@ body:has(.play:not([hidden])) {
 .playfield {
   --cols: 3; --rows: 3;
   --reserve-depth: 0;
-  --reserve-edge-height: min(4px, calc(24px / max(1, var(--reserve-depth))));
+  --reserve-edge-height: min(clamp(8px, 3.8vmin, 18px), calc(clamp(36px, 9vh, 84px) / max(1, var(--reserve-depth))));
   --reserve-stack-height: calc(var(--reserve-depth) * var(--reserve-edge-height));
   --field-width: calc(min(100vw, 620px) - 24px);
   --field-height: calc(var(--play-viewport-height) - var(--control-size) - 147px);
@@ -253,16 +253,17 @@ body:has(.play:not([hidden])) {
   border-radius: 5px; background: #f5eee6;
 }
 .reserve-card {
-  position: absolute; inset: calc(1px + var(--layer) * var(--reserve-edge-height)) 1px auto;
-  height: var(--reserve-face-height); border-radius: 5px;
-  box-shadow: 0 1px 0 #477b71, inset 0 0 0 1px #f6f7e895;
+  position: absolute; inset: calc(1px + var(--layer, 0) * var(--reserve-edge-height)) 1px auto;
+  height: var(--reserve-face-height); border-radius: 6px;
 }
 .reserve-card.card-back {
-  background: repeating-linear-gradient(135deg, #ffffff20 0 1px, transparent 1px 7px),
-    linear-gradient(150deg, #a2cbb8, #639e8d);
-  border: 1px solid #f7fff7;
+  background: repeating-linear-gradient(45deg, transparent 0 9px, #226f7047 9px 10px),
+    repeating-linear-gradient(-45deg, transparent 0 9px, #226f7047 9px 10px),
+    linear-gradient(160deg, #b6ebda, #76c9be);
+  border: 2px solid #fffcf4;
+  box-shadow: inset 0 0 0 1px #489e96, 0 1px 1px #356b67;
 }
-.reserve-preview { overflow: hidden; box-shadow: 0 1px 0 #ac947a; }
+.reserve-preview { overflow: hidden; background: #fffaf2; box-shadow: 0 1px 1px #927c68; }
 .reserve-preview .tile {
   top: auto;
   height: calc(var(--card-width) / .82);
@@ -1029,7 +1030,11 @@ body:has(.ranking:not([hidden])) {
 }
 @media (max-height: 470px) and (min-width: 520px) {
   .play { --control-size: 36px; }
-  .playfield { --inset: 3px; gap: 2px; }
+  .playfield {
+    --inset: 3px;
+    --panel-overhead: calc(55px + var(--slot-size) + 2 * var(--inset) + var(--gap) * (var(--rows) - 1) + var(--reserve-stack-height));
+    gap: 2px;
+  }
   .reserve-row { margin-bottom: 4px; }
   .feedback { min-height: 1.2em; max-height: 1.2em; }
 }

@@ -563,7 +563,7 @@
       const frozen = state.ice?.[col] > 0;
       const next = queue[0];
       el.className = next ? "reserve-stack" : "reserve-stack empty";
-      for (let layer = 0; layer < queue.length - 1; layer++) {
+      for (let layer = queue.length - 1; layer >= 1; layer--) {
         const back = document.createElement("span");
         back.className = "reserve-card card-back";
         back.style.setProperty("--layer", layer);
@@ -573,7 +573,6 @@
       if (next) {
         const preview = document.createElement("span");
         preview.className = "reserve-card reserve-preview";
-        preview.style.setProperty("--layer", queue.length - 1);
         preview.append(makeTile(next, true));
         el.append(preview);
       }
