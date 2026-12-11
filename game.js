@@ -562,26 +562,20 @@
       const el = document.createElement("div");
       const frozen = state.ice?.[col] > 0;
       const next = queue[0];
-      el.className = `reserve-stack${next ? "" : " empty"}${frozen ? " frozen" : ""}`;
-      for (let layer = queue.length - 1; layer > 0; layer--) {
-        const edge = document.createElement("span");
-        edge.className = "reserve-edge";
-        edge.style.setProperty("--layer", layer);
-        edge.setAttribute("aria-hidden", "true");
-        el.append(edge);
+      el.className = next ? "reserve-stack" : "reserve-stack empty";
+      for (let layer = 0; layer < queue.length - 1; layer++) {
+        const back = document.createElement("span");
+        back.className = "reserve-card card-back";
+        back.style.setProperty("--layer", layer);
+        back.setAttribute("aria-hidden", "true");
+        el.append(back);
       }
       if (next) {
         const preview = document.createElement("span");
-        preview.className = "reserve-preview";
+        preview.className = "reserve-card reserve-preview";
+        preview.style.setProperty("--layer", queue.length - 1);
         preview.append(makeTile(next, true));
         el.append(preview);
-      }
-      if (frozen) {
-        const badge = document.createElement("span");
-        badge.className = "reserve-frost";
-        badge.setAttribute("aria-hidden", "true");
-        badge.innerHTML = snowflake;
-        el.append(badge);
       }
       el.setAttribute("role", "img");
       const kind = next?.faceDown ? "问号牌" : next?.cap ? "托盘牌" :
