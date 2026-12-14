@@ -571,18 +571,25 @@
       const frozen = state.ice?.[col] > 0;
       const next = queue[0];
       el.className = next ? "reserve-stack" : "reserve-stack empty";
-      for (let layer = queue.length - 1; layer >= 1; layer--) {
-        const back = document.createElement("span");
-        back.className = "reserve-card card-back";
-        back.style.setProperty("--layer", layer);
-        back.setAttribute("aria-hidden", "true");
-        el.append(back);
-      }
       if (next) {
         const preview = document.createElement("span");
         preview.className = "reserve-card reserve-preview";
-        preview.append(makeTile(next, true));
+        preview.style.setProperty("--edge-index", queue.length - 1);
+        const face = document.createElement("span");
+        face.className = "reserve-front";
+        face.append(makeTile(next, true));
+        const reverse = document.createElement("span");
+        reverse.className = "reserve-backface";
+        preview.append(face, reverse);
         el.append(preview);
+        // Paint nearer the box last so each covered card exposes its lower corners.
+        for (let index = queue.length - 2; index >= 0; index--) {
+          const back = document.createElement("span");
+          back.className = "reserve-card card-back";
+          back.style.setProperty("--edge-index", index);
+          back.setAttribute("aria-hidden", "true");
+          el.append(back);
+        }
       }
       el.setAttribute("role", "img");
       const kind = next?.faceDown ? "问号牌" : next?.cap ? "托盘牌" :
@@ -890,6 +897,7 @@
 
   function playBoardEntry() {
     if (!effectsEnabled()) return;
+    for (const stack of reserveRow.children) animateReserveFeed(stack, true);
     const panel = board.parentElement;
     for (const animation of panel.getAnimations()) animation.cancel();
     runEffect(panel, [{ opacity: 0 }, { opacity: 1 }], 450);
@@ -1184,25 +1192,82 @@
       const front = stacks[col].querySelector(".reserve-preview");
       if (!front) return;
       const origin = front.getBoundingClientRect();
-      decks[col] = origin;
+      decks[col] = { origin, head: queue[0].id, depth: queue.length };
       for (const card of queue) reserve.set(card.id, origin);
     });
     return { tiles, reserve, decks };
   }
 
-  function animateRefill(tile, before, after, delay) {
+  function animateReserveFeed(stack, entering = false) {
+    const preview = stack.querySelector(".reserve-preview");
+    if (!preview) return 0;
+    const start = entering
+      ? "translateY(calc(-1 * (var(--edge-index) * var(--reserve-edge-height) + var(--reserve-face-height))))"
+      : "translateY(calc(var(--reserve-edge-height) - var(--reserve-face-height)))";
+    const slide = entering ? 215 : 155;
+    const turn = 170;
+    const timing = { duration: slide, easing: "ease-out", fill: "backwards" };
+    if (entering) {
+      for (const back of stack.querySelectorAll(".card-back")) {
+        const tucked = "translateY(calc(-1 * (var(--edge-index) + 1) * var(--reserve-edge-height)))";
+        runEffect(back, [{ transform: tucked }, { transform: "none" }], timing);
+      }
+    }
+    runEffect(preview, [{ transform: start }, { transform: "none" }], timing);
+    const flipTiming = { delay: slide, duration: turn, fill: "backwards", easing: "ease-in-out" };
+    runEffect(preview.firstElementChild, [
+      { opacity: 0, transform: "perspective(300px) rotateX(-90deg)" },
+      { opacity: 0, transform: "perspective(300px) rotateX(-90deg)", offset: .49 },
+      { opacity: 1, transform: "perspective(300px) rotateX(-89deg)", offset: .5 },
+      { opacity: 1, transform: "none" },
+    ], flipTiming);
+    runEffect(preview.lastElementChild, [
+      { opacity: 1, transform: "none" },
+      { opacity: 1, transform: "perspective(300px) rotateX(89deg)", offset: .49 },
+      { opacity: 0, transform: "perspective(300px) rotateX(90deg)", offset: .5 },
+      { opacity: 0 },
+    ], flipTiming);
+    return slide + turn;
+  }
+
+  function animateRefill(tile, before, after, delay, turnOver) {
     const dx = before.x + (before.width - after.width) / 2 - after.x;
     const dy = before.bottom - after.bottom;
     const clip = Math.max(0, 100 * (1 - before.height / after.height));
     tile.classList.add("dealing");
-    const movement = tile.animate([
-      { transform: `translate(${dx}px,${dy}px)`, clipPath: `inset(${clip}% 0 0)` },
-      { transform: "translateY(4px)", clipPath: "inset(0)", offset: .82 },
+    const origin = `translate(${dx}px,${dy}px)`;
+    const slice = `inset(${clip}% 0 0)`;
+    const dealFrames = [{ transform: origin, clipPath: slice }];
+    const duration = turnOver ? 495 : 325;
+    // Two cards can fall from one lane on a single merge or thaw. Reveal the
+    // second at the outlet before its flight, just like a waiting preview.
+    let back;
+    if (turnOver) {
+      back = document.createElement("span");
+      back.className = "reserve-backface";
+      tile.append(back);
+      runEffect(back, [
+        { opacity: 1 }, { opacity: 1, offset: .49 },
+        { opacity: 0, offset: .5 }, { opacity: 0 },
+      ], { delay, duration: 170, fill: "backwards" });
+      tile.style.transformOrigin = `center ${100 - (100 - clip) / 2}%`;
+      dealFrames.push(
+        { transform: origin + " scaleY(.035)", clipPath: slice, offset: 85 / duration },
+        { transform: origin, clipPath: slice, offset: 170 / duration },
+      );
+    }
+    dealFrames.push(
+      { transform: "translateY(4px)", clipPath: "inset(0)", offset: .88 },
       { transform: "translateY(0)", clipPath: "inset(0)" },
-    ], { duration: 325, delay, fill: "backwards", easing: "cubic-bezier(.47,.1,.58,1)" });
-    const cleanUp = () => tile.classList.remove("dealing");
+    );
+    const movement = tile.animate(dealFrames, { duration, delay, fill: "backwards", easing: turnOver ? "linear" : "cubic-bezier(.47,.1,.58,1)" });
+    const cleanUp = () => {
+      tile.classList.remove("dealing");
+      tile.style.removeProperty("transform-origin");
+      back?.remove();
+    };
     movement.finished.then(cleanUp, cleanUp);
-    return 325 + delay;
+    return duration + delay;
   }
 
   function animateMove(previous, detail, destination) {
@@ -1210,14 +1275,20 @@
     const kind = detail.action.kind;
     const undo = kind === "undo";
     let animationTime = undo ? 267 : 175;
+    for (const [col, deck] of previous.decks.entries()) {
+      if (deck && state.queues[col].length < deck.depth) {
+        animationTime = Math.max(animationTime, animateReserveFeed(reserveRow.children[col]));
+      }
+    }
     const refill = new Map(detail.refill.map((id, i) => [id, i]));
     for (const el of document.querySelectorAll(".cell .tile")) {
       const id = el.dataset.cardId;
       const after = el.parentElement.getBoundingClientRect();
       const at = cellElements.get(el.parentElement.dataset.cell)?.at;
-      const reserve = refill.has(id) && (previous.decks[at?.col] ?? previous.reserve.get(id));
+      const deck = previous.decks[at?.col];
+      const reserve = refill.has(id) && (deck?.origin ?? previous.reserve.get(id));
       if (reserve) {
-        animationTime = Math.max(animationTime, animateRefill(el, reserve, after, Math.min(refill.get(id) * 42, 84)));
+        animationTime = Math.max(animationTime, animateRefill(el, reserve, after, Math.min(refill.get(id) * 42, 84), deck && id !== deck.head));
         continue;
       }
       const before = previous.tiles.get(id);
