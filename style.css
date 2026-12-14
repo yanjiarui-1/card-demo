@@ -423,15 +423,13 @@ body:has(.play:not([hidden])) {
 }
 .hammer-cache svg { width: 76%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hammer-cache img { width: 90%; height: 90%; object-fit: contain; }
-.tile.gift-box { background: linear-gradient(145deg, #f8efdb, #e8d4ae); border-color: #cfb78d; }
-.tile.hammer { background: linear-gradient(145deg, #fff3dd, #eddbbf); border-color: #cfb58e; }
 .tile.wild {
   --card: #c3f4e0; --card-ink: #284765; --edge: #688eb0;
   background: linear-gradient(135deg, #fce5ad, var(--card) 46%, #c7bfff);
 }
 .cell[data-type="gift"] { cursor: help; }
 .cell[data-type="mystery"] { cursor: help; }
-.tile.mystery {
+.tile.mystery, .tile.hammer, .tile.gift-box {
   --edge: #775298;
   --card: #3a2856;
   --card-ink: #f4deff;
@@ -752,6 +750,8 @@ dialog .primary, dialog .secondary {
 .settings-dialog .secondary { color: #51396c; }
 .setting-actions .secondary { margin: 0; background: #eee2f5; }
 .settings-dialog .primary { color: #fffaff; background: #5e418b; }
+#settings-reset, #reset-error { color: #873b3b; }
+#confirm-reset { background: #873b3b; }
 .settings-help-list { margin: 0; padding-inline-start: 19px; color: #544067; font-size: .84rem; line-height: 1.55; }
 .settings-help-list li + li { margin-top: 6px; }
 .level-picker { width: min(450px, calc(100vw - 28px)); text-align: left; }

@@ -45,6 +45,7 @@
   const avatarAtlas = byId("avatar-atlas").content.firstElementChild.getAttribute("src");
   document.documentElement.style.setProperty("--avatar-atlas", `url("${avatarAtlas}")`);
   const storageKey = "card-demo:v3:preferences";
+  const resetKey = "card-demo:reset";
   const runKey = "card-demo:campaign:v1:run";
   const mechanicKey = "card-demo:campaign:v1:mechanics";
   const dragGuideKey = "card-demo:campaign:v1:drag-guides";
@@ -734,10 +735,10 @@
   }
 
   function showSettingsPanel(panel = "settings-main") {
-    const titles = { "settings-main": "设置", "language-panel": "语言", "help-panel": "如何玩", "restart-panel": "重新开始" };
+    const titles = { "settings-main": "设置", "language-panel": "语言", "help-panel": "如何玩", "restart-panel": "重新开始", "reset-panel": "重置 Demo 进度" };
     for (const id of Object.keys(titles)) byId(id).hidden = id !== panel;
     byId("settings-title").textContent = t(titles[panel]);
-    if (settings.open) byId(panel).querySelector("button")?.focus({ preventScroll: true });
+    if (settings.open) byId(panel).querySelector(panel === "reset-panel" ? ".settings-back" : "button")?.focus({ preventScroll: true });
   }
 
   function openSettings() {
@@ -2217,6 +2218,28 @@
     settings.close();
     showHome();
   });
+  byId("settings-reset").addEventListener("click", () => {
+    byId("reset-error").hidden = true;
+    showSettingsPanel("reset-panel");
+  });
+  byId("confirm-reset").addEventListener("click", () => {
+    let storage;
+    try { storage = window.localStorage; } catch { /* This session runs in memory. */ }
+    if (storage) {
+      try {
+        const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
+        for (const key of keys) {
+          if (key?.startsWith("card-demo:") && key !== resetKey) storage.removeItem(key);
+        }
+      } catch {
+        byId("reset-error").hidden = false;
+        return;
+      }
+      // Other open copies must discard their in-memory runs and ranking caches too.
+      try { storage.setItem(resetKey, String(Date.now())); } catch { /* Storage can be read-only in private mode. */ }
+    }
+    window.location.reload();
+  });
   byId("settings-restart").addEventListener("click", () => showSettingsPanel("restart-panel"));
   byId("confirm-restart").addEventListener("click", () => {
     settings.close();
@@ -2310,6 +2333,7 @@
     guideObserver.observe(holding);
   }
   window.addEventListener("storage", (event) => {
+    if (event.key === resetKey && event.newValue) { window.location.reload(); return; }
     if (event.key !== runKey) return;
     if (rankVisible() && ranking.dataset.ended === "true") renderRankPrize(rankStore.snapshot());
     if (!testing && !play.hidden) {

@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="gift-hammer-r1">
+  <meta name="card-demo-build" content="special-reset-r1">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Card Demo 是一款原创的卡牌归类解谜。">
   <title>Card Demo</title>
-  <link rel="stylesheet" href="style.css?v=gift-hammer-r1">
-  <script defer src="rules.js?v=gift-hammer-r1"></script>
-  <script defer src="levels.js?v=gift-hammer-r1"></script>
+  <link rel="stylesheet" href="style.css?v=special-reset-r1">
+  <script defer src="rules.js?v=special-reset-r1"></script>
+  <script defer src="levels.js?v=special-reset-r1"></script>
   <script defer src="themes.js?v=campaign-100-r1"></script>
   <script defer src="ranking.js"></script>
-  <script defer src="i18n.js?v=gift-hammer-r1"></script>
-  <script defer src="game.js?v=gift-hammer-r1"></script>
+  <script defer src="i18n.js?v=special-reset-r1"></script>
+  <script defer src="game.js?v=special-reset-r1"></script>
 </head>
 <body>
   <template id="carrot-art"><img class="carrot-icon" src="ui/carrot.png" alt="" draggable="false"></template>
@@ -163,6 +163,7 @@
         <button id="settings-help" class="setting-link" type="button"><span data-i18n>如何玩</span><span aria-hidden="true">›</span></button>
         <button id="settings-levels" class="setting-link" type="button"><span data-i18n data-i18n>选择关卡</span><span aria-hidden="true">›</span></button>
         <button id="quick-tap" class="setting-link" type="button" aria-pressed="false"><span data-i18n>单点自动移动</span><span class="switch" aria-hidden="true"></span></button>
+        <button id="settings-reset" class="setting-link" type="button"><span data-i18n>重置 Demo 进度</span><span aria-hidden="true">›</span></button>
       </div>
       <div id="settings-actions" class="setting-actions">
         <button id="settings-home" class="secondary" type="button" data-i18n>主页</button>
@@ -184,6 +185,12 @@
         <li data-i18n>看广告使用提示。撤回和吸铁石的库存可跨关使用，用完可看广告补充。</li>
       </ul>
       <button class="secondary settings-back" type="button" data-i18n>返回设置</button>
+    </div>
+    <div id="reset-panel" class="settings-panel" hidden>
+      <p data-i18n>重置后将从第 1 关重新开始。此浏览器中的关卡、道具、榜单、个人资料和设置都会恢复初始状态，新手引导会再次出现。</p>
+      <p id="reset-error" role="alert" data-i18n hidden>重置未完成，请检查浏览器是否允许更改存档后再试。</p>
+      <button id="confirm-reset" class="primary" type="button" data-i18n>确认重置</button>
+      <button class="secondary settings-back" type="button" data-i18n>取消</button>
     </div>
     <div id="restart-panel" class="settings-panel" hidden>
       <p data-i18n>重新开始会清空本局棋盘和暂存位解锁记录，已使用的道具照常扣除。</p>
