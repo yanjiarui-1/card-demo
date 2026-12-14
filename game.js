@@ -8,11 +8,15 @@
   const daily = window.CardDaily;
   const dailyKey = "card-demo:daily:harbor:v1";
   const dailyIndex = levels.length;
-  let dailyDay, homeDay, legacyDaily = false;
+  let dailyDay, homeDay, dailyVersion, preview = null;
   const isDaily = () => stage === dailyIndex;
-  const themeAt = index => index === dailyIndex ? (legacyDaily ? daily.legacyTheme : daily.theme) : themes[index];
+  const themeAt = index => index === dailyIndex ? (dailyVersion === 1 ? daily.legacyTheme : daily.theme) : themes[index];
   const localizedTheme = index => window.CardText.themeFor(language, themeAt(index));
-  const currentLevel = () => isDaily() ? daily.forDay(dailyDay, legacyDaily) : levels[stage];
+  function currentLevel() {
+    if (!isDaily()) return levels[stage];
+    if (preview !== null) return daily.generate(daily.previews[preview]);
+    return daily.forDay(dailyDay, dailyVersion === 1, dailyVersion);
+  }
   const categoryName = (color) => localizedTheme(stage).items[(isDaily() ? daily.colors : "abcdef").indexOf(color)];
   const byId = (id) => document.getElementById(id);
   const playfield = byId("playfield");
@@ -258,10 +262,10 @@
 
   function saveRun(stockChanged = false) {
     if (isDaily()) {
-      if (dailyDay !== daily.dateKey()) return;
+      if (preview !== null || dailyDay !== daily.dateKey()) return;
       const previous = readSaved(dailyKey);
       if (previous?.day === dailyDay && previous.done) return;
-      saveLocal(dailyKey, { version: legacyDaily ? 1 : 2, day: dailyDay, state, stars, inventory, undoHistory, done: state.collected === state.goal });
+      saveLocal(dailyKey, { version: dailyVersion, day: dailyDay, state, stars, inventory, undoHistory, done: state.collected === state.goal });
       return;
     }
     if (testing || stage !== rankStore.progress().cleared) return;
@@ -303,12 +307,12 @@
     const record = readSaved(dailyKey);
     const today = record?.day === homeDay ? record : null;
     byId("daily").disabled = !!today?.done;
-    byId("daily-label").textContent = t(today?.done ? "今日已完成" : today ? today.version === 2 ? "继续挑战" : "继续旧局" : "每日挑战");
-    byId("daily-date").textContent = new Date().toLocaleDateString(language === "en" ? "en-US" : "zh-CN", { month: "short", day: "numeric" });
+    byId("daily-label").textContent = t(today?.done ? "今日已完成" : today ? today.version >= 2 ? "继续挑战" : "继续旧局" : "每日挑战");
+    byId("daily-date").textContent = today?.done ? t("明日刷新") : new Date().toLocaleDateString(language === "en" ? "en-US" : "zh-CN", { month: "short", day: "numeric" });
   }
 
   function themeImage(theme, art) {
-    return window.CardThemeAssets?.[theme]?.[art] ?? `themes/${theme}/${art}.webp?v=optical-r1`;
+    return window.CardThemeAssets?.[theme]?.[art] ?? `themes/${theme}/${art}.webp?v=${theme === "harbor2" ? "harbor-r3" : "optical-r1"}`;
   }
 
   function drawAvatar(portrait, index, frame) {
@@ -759,7 +763,7 @@
   }
 
   function showSettingsPanel(panel = "settings-main") {
-    const titles = { "settings-main": "设置", "language-panel": "语言", "help-panel": "如何玩", "restart-panel": "重新开始", "reset-panel": "重置 Demo 进度" };
+    const titles = { "daily-panel": "每日挑战试玩", "settings-main": "设置", "language-panel": "语言", "help-panel": "如何玩", "restart-panel": "重新开始", "reset-panel": "重置 Demo 进度" };
     for (const id of Object.keys(titles)) byId(id).hidden = id !== panel;
     byId("settings-title").textContent = t(titles[panel]);
     if (settings.open) byId(panel).querySelector(panel === "reset-panel" ? ".settings-back" : "button")?.focus({ preventScroll: true });
@@ -781,18 +785,18 @@
   }
 
   function updateStageTag() {
-    if (isDaily()) byId("stage-name").textContent = t("每日挑战");
-    byId("stage-tag").textContent = [testing ? t("测试") : "", localizedTheme(stage).name, isDaily() ? "" : levels[stage].difficulty]
+    if (isDaily()) byId("stage-name").textContent = preview === null ? t("每日挑战") : t("试玩第 {0} 关", preview + 1);
+    byId("stage-tag").textContent = [testing && !isDaily() ? t("测试") : "", localizedTheme(stage).name, isDaily() ? "" : levels[stage].difficulty]
       .filter(Boolean).join(" · ");
   }
 
-  function loadLevel(index, isTest = false, retry = false) {
+  function loadLevel(index, isTest = false, retry = false, practice = retry ? preview : null) {
     if (index === dailyIndex) {
       dailyDay = daily.dateKey();
       const record = readSaved(dailyKey);
-      if (record?.day === dailyDay && record.done) return showHome();
+      if (practice === null && record?.day === dailyDay && record.done) return showHome();
       // Finish an existing pre-upgrade deal with its original art and card IDs.
-      legacyDaily = !retry && record?.day === dailyDay && record.version !== 2;
+      dailyVersion = practice === null && !retry && record?.day === dailyDay ? record.version ?? 1 : 3;
     } else if (!levels[index] || (!isTest && index !== rankStore.progress().cleared)) return;
     if (picker.open) picker.close();
     if (!play.hidden && !isTest && !testing && stage === index && !retry) return;
@@ -811,6 +815,7 @@
     hint = null;
     magnetArmed = false;
     undoHistory = [];
+    preview = index === dailyIndex ? practice : null;
     stage = index;
     testing = isTest;
     dragLesson = testing || !seenDragGuides.has(stage) ? dragLessons.get(stage) ?? null : null;
@@ -826,7 +831,7 @@
     const compatibleRun = formalRun?.layoutRevision === layoutRevision && formalRun.stage === stage && formalRun.state;
     if (isDaily()) {
       const record = readSaved(dailyKey);
-      const today = record?.day === dailyDay ? record : null;
+      const today = preview === null && record?.day === dailyDay ? record : null;
       inventory = { ...initialInventory, ...today?.inventory };
       if (today && !retry) ({ state, stars, undoHistory } = today);
     } else if (!testing && !retry && compatibleRun) {
@@ -1538,7 +1543,7 @@
     byId("result-confetti").hidden = !won;
     byId("result-sad").hidden = won;
     const allDone = won && !testing && rankStore.progress().cleared === levels.length;
-    const title = t(won && isDaily() ? "每日挑战完成！" : allDone ? "全部通关！" : won ? testing ? "测试完成" : "整理完成！"
+    const title = t(won && preview !== null ? "试玩完成！" : won && isDaily() ? "每日挑战完成！" : allDone ? "全部通关！" : won ? testing ? "测试完成" : "整理完成！"
       : status === "carrots" ? "胡萝卜耗尽了" : shortage ? "万能牌放错了" : status === "deadlock" ? "棋盘卡住了" : "步数用完了");
     const message = won ? (state.steps === 0 ? t("最后一步完成整理！") : t("已整理 {0} 类，剩余 {1} 步。", state.goal, state.steps))
       : status === "carrots" ? t("胡萝卜已经用完，复活后可以继续整理。")
@@ -2248,6 +2253,13 @@
   byId("settings-close").addEventListener("click", () => settings.close());
   byId("settings-language").addEventListener("click", () => showSettingsPanel("language-panel"));
   byId("settings-help").addEventListener("click", () => showSettingsPanel("help-panel"));
+  byId("settings-daily").addEventListener("click", () => showSettingsPanel("daily-panel"));
+  for (const button of byId("daily-panel").querySelectorAll("[data-preview]")) {
+    button.addEventListener("click", () => {
+      settings.close();
+      loadLevel(dailyIndex, true, false, Number(button.dataset.preview));
+    });
+  }
   byId("settings-levels").addEventListener("click", () => {
     settings.close();
     openPicker();

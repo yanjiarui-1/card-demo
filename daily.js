@@ -76,12 +76,16 @@
   }
   // Rotate tested layouts at local midnight. Each board has a fixed deal on retry.
   const oldSeeds = Array.from({length: 31}, (_, i) => i + 1).filter(n => ![5, 9, 11, 14, 19, 25, 26].includes(n));
-  const seeds = [1, 14, 5, 26, 13, 62, 17, 65, 23, 78, 41, 38, 53, 80, 55, 84, 61, 102, 63, 124, 67, 66, 73, 126];
-  function forDay(day, legacy = false) {
-    const rotation = legacy ? oldSeeds : seeds;
+  const previousSeeds = [1, 14, 5, 26, 13, 62, 17, 65, 23, 78, 41, 38, 53, 80, 55, 84, 61, 102, 63, 124, 67, 66, 73, 126];
+  // 15–17 December 2026 occupy slots 18–20 of the original 24-day cycle.
+  const previews = [71, 174, 220];
+  const seeds = previousSeeds.slice();
+  seeds.splice(18, previews.length, ...previews);
+  function forDay(day, legacy = false, version = 3) {
+    const rotation = legacy ? oldSeeds : version === 2 ? previousSeeds : seeds;
     return generate(rotation[day % rotation.length], legacy);
   }
-  const api = { theme, legacyTheme, colors, dateKey, generate, forDay, seeds };
+  const api = { theme, legacyTheme, colors, dateKey, generate, forDay, seeds, previews };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CardDaily = api;
 })(globalThis);

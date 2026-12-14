@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="harbor-r2">
+  <meta name="card-demo-build" content="harbor-r3">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Card Demo 是一款原创的卡牌归类解谜。">
   <title>Card Demo</title>
-  <link rel="stylesheet" href="style.css?v=harbor-r2">
-  <script defer src="rules.js?v=harbor-r2"></script>
+  <link rel="stylesheet" href="style.css?v=harbor-r3">
+  <script defer src="rules.js?v=harbor-r3"></script>
   <script defer src="levels.js?v=special-reset-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
   <script defer src="ranking.js"></script>
-  <script defer src="i18n.js?v=harbor-r2"></script>
-  <script defer src="daily.js?v=harbor-r2"></script>
-  <script defer src="game.js?v=harbor-r2"></script>
+  <script defer src="i18n.js?v=harbor-r3"></script>
+  <script defer src="daily.js?v=harbor-r3"></script>
+  <script defer src="game.js?v=harbor-r3"></script>
 </head>
 <body>
   <template id="carrot-art"><img class="carrot-icon" src="ui/carrot.png" alt="" draggable="false"></template>
@@ -163,6 +163,7 @@
       <div class="setting-links">
         <button id="settings-language" class="setting-link" type="button"><span data-i18n>语言</span><span id="current-language"></span></button>
         <button id="settings-help" class="setting-link" type="button"><span data-i18n>如何玩</span><span aria-hidden="true">›</span></button>
+        <button id="settings-daily" class="setting-link" type="button"><span data-i18n>每日挑战试玩</span><span aria-hidden="true">›</span></button>
         <button id="settings-levels" class="setting-link" type="button"><span data-i18n data-i18n>选择关卡</span><span aria-hidden="true">›</span></button>
         <button id="quick-tap" class="setting-link" type="button" aria-pressed="false"><span data-i18n>单点自动移动</span><span class="switch" aria-hidden="true"></span></button>
         <button id="settings-reset" class="setting-link" type="button"><span data-i18n>重置 Demo 进度</span><span aria-hidden="true">›</span></button>
@@ -171,6 +172,13 @@
         <button id="settings-home" class="secondary" type="button" data-i18n>主页</button>
         <button id="settings-restart" class="primary" type="button" data-i18n>重新开始</button>
       </div>
+    </div>
+    <div id="daily-panel" class="settings-panel" hidden>
+      <p data-i18n>可重复试玩，进度和道具独立，不计入今日挑战。</p>
+      <button class="setting-link" data-preview="0" type="button"><span data-i18n>第 1 关 · 灯塔码头</span><span aria-hidden="true">›</span></button>
+      <button class="setting-link" data-preview="1" type="button"><span data-i18n>第 2 关 · 海豚湾</span><span aria-hidden="true">›</span></button>
+      <button class="setting-link" data-preview="2" type="button"><span data-i18n>第 3 关 · 渔人港</span><span aria-hidden="true">›</span></button>
+      <button class="secondary settings-back" type="button" data-i18n>返回设置</button>
     </div>
     <div id="language-panel" class="settings-panel" hidden>
       <button class="setting-link" data-language="zh-CN" type="button">简体中文</button>
