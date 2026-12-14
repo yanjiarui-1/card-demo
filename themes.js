@@ -83,7 +83,11 @@
         d: ["d", "d-loop", "d-eight", "d-aqua"],
         e: ["e", "e-teal", "e-orange", "e-navy"]
       } },
-    { id: "crafts", name: "手作角", items: ["毛线团", "针插", "缝纫机", "顶针", "线轴", "布剪"] },
+    { id: "crafts", name: "手作角", items: ["毛线团", "针插", "缝纫机", "顶针", "线轴", "布剪"],
+      variants: {
+        a: ["a-red", "a-green", "a-violet", "a-gold", "a-blue"],
+        b: ["b-tomato", "b-square", "b-flower", "b-cup", "b-orange"]
+      } },
     { id: "birthday", name: "生日派对", items: ["生日蛋糕", "派对帽", "气球束", "吹龙", "礼品袋", "生日蜡烛"] },
     { id: "autumn", name: "秋日", items: ["南瓜", "枫叶", "栗子", "围脖", "橡子盘", "银杏叶"] },
     { id: "desk", name: "书桌", items: ["台灯", "笔筒", "翻页日历", "眼镜", "记事本", "镇纸"],

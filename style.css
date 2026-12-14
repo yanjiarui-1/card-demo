@@ -373,6 +373,7 @@ body:has(.play:not([hidden])) {
   line-height: 1; font-variant-numeric: tabular-nums;
 }
 .tile.themed:has(.card-badges), .tile.tray:has(.card-badges) { padding-top: calc(var(--badge-icon) + 4px); }
+#board .tile.themed:has(.card-badges) > .theme-image { height: 100%; }
 .cell[data-type="frozen"] .tile.tray { padding-bottom: clamp(7px, calc(var(--card-width) * .24), 18px); }
 .cell.selected { z-index: 2; box-shadow: 0 0 0 3px var(--lime); }
 .cell.selected .tile { transform: scale(.91); }
