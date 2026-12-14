@@ -217,14 +217,17 @@ body:has(.play:not([hidden])) {
   --cols: 3; --rows: 3;
   --reserve-depth: 0;
   --mouth-height: clamp(7px, 1.1vmin, 11px);
-  --reserve-edge-height: min(clamp(8px, 3.8vmin, 18px), calc(clamp(36px, 9vh, 84px) / max(1, var(--reserve-depth))));
-  --reserve-stack-height: calc(var(--reserve-depth) * var(--reserve-edge-height));
+  --mouth-exit: calc(var(--mouth-height) - 3px);
+  --reserve-layer-space: min(clamp(8px, 3.8vmin, 18px), calc(clamp(36px, 9vh, 84px) / max(1, var(--reserve-depth))));
+  --reserve-edge-height: calc(var(--reserve-layer-space) / 2);
+  /* Keep board cards and the face preview at their existing scale on short screens. */
+  --reserve-sizing-room: calc(var(--reserve-depth) * var(--reserve-layer-space));
   --field-width: calc(min(100vw, 620px) - 24px);
   --field-height: calc(var(--play-viewport-height) - var(--control-size) - 147px);
   --gap: clamp(3px, min(var(--field-width) * .0155, var(--field-height) * .02), 9px);
   --inset: clamp(4px, min(var(--field-width) * .022, var(--field-height) * .02), 11px);
   --slot-size: var(--control-size);
-  --panel-overhead: calc(106px + var(--slot-size) + 2 * var(--inset) + var(--gap) * (var(--rows) - 1) + var(--reserve-stack-height) + var(--mouth-height));
+  --panel-overhead: calc(106px + var(--slot-size) + 2 * var(--inset) + var(--gap) * (var(--rows) - 1) + var(--reserve-sizing-room) + var(--mouth-height));
   --card-width: max(17px, min(112px,
     calc((var(--field-width) - 2 * var(--inset) - 2px - (var(--cols) - 1) * var(--gap)) / var(--cols)),
     calc((var(--field-height) - var(--panel-overhead)) * .82 / var(--rows))));
@@ -246,11 +249,11 @@ body:has(.play:not([hidden])) {
 }
 .reserve-stack {
   position: relative; isolation: isolate; overflow: hidden;
-  height: calc(var(--mouth-height) + var(--reserve-face-height) + var(--reserve-stack-height));
+  height: calc(var(--mouth-exit) + var(--reserve-face-height) + var(--reserve-depth) * var(--reserve-edge-height));
 }
-/* The raised rim sits in front of the cards. Even an empty lane retains its outlet. */
+/* The card emerges inside the opening, in front of its lower rim. */
 .reserve-stack::before, .reserve-stack::after {
-  content: ""; position: absolute; z-index: 2; pointer-events: none;
+  content: ""; position: absolute; z-index: 0; pointer-events: none;
 }
 .reserve-stack::before {
   inset: 0 0 auto; height: var(--mouth-height); border-radius: 9px;
@@ -261,13 +264,16 @@ body:has(.play:not([hidden])) {
   inset: 2px 3px auto; height: calc(var(--mouth-height) - 3px); border-radius: 6px;
   background: linear-gradient(#543f37, #8b705e);
 }
+.reserve-cards {
+  position: absolute; inset: var(--mouth-exit) 0 0; overflow: hidden; z-index: 1;
+}
 .reserve-card {
   position: absolute; left: 5px; right: 5px;
   height: var(--reserve-face-height); border-radius: 0 0 6px 6px;
 }
 .reserve-card.card-back {
   z-index: 1;
-  top: calc(var(--mouth-height) + (var(--edge-index) + 1) * var(--reserve-edge-height) - var(--reserve-face-height));
+  top: calc((var(--edge-index) + 1) * var(--reserve-edge-height) - var(--reserve-face-height));
 }
 .reserve-card.card-back, .reserve-backface {
   background: repeating-linear-gradient(45deg, transparent 0 9px, #226f7047 9px 10px),
@@ -277,7 +283,7 @@ body:has(.play:not([hidden])) {
   box-shadow: inset 0 -2px 0 #83c9bd;
 }
 .reserve-preview {
-  top: calc(var(--mouth-height) + var(--edge-index) * var(--reserve-edge-height) - 4px);
+  top: calc(var(--edge-index) * var(--reserve-edge-height) - 4px);
   height: calc(var(--reserve-face-height) + 4px);
 }
 .reserve-front, .reserve-backface {
@@ -1040,7 +1046,7 @@ body:has(.ranking:not([hidden])) {
   .play { --control-size: 36px; }
   .playfield {
     --inset: 3px;
-    --panel-overhead: calc(55px + var(--slot-size) + 2 * var(--inset) + var(--gap) * (var(--rows) - 1) + var(--reserve-stack-height) + var(--mouth-height));
+    --panel-overhead: calc(55px + var(--slot-size) + 2 * var(--inset) + var(--gap) * (var(--rows) - 1) + var(--reserve-sizing-room) + var(--mouth-height));
     gap: 2px;
   }
   .reserve-row { margin-bottom: 4px; }

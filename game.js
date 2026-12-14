@@ -600,6 +600,9 @@
       const next = queue[0];
       el.className = next ? "reserve-stack" : "reserve-stack empty";
       if (next) {
+        const cards = document.createElement("div");
+        cards.className = "reserve-cards";
+        el.append(cards);
         const preview = document.createElement("span");
         preview.className = "reserve-card reserve-preview";
         preview.style.setProperty("--edge-index", queue.length - 1);
@@ -609,14 +612,14 @@
         const reverse = document.createElement("span");
         reverse.className = "reserve-backface";
         preview.append(face, reverse);
-        el.append(preview);
+        cards.append(preview);
         // Paint nearer the box last so each covered card exposes its lower corners.
         for (let index = queue.length - 2; index >= 0; index--) {
           const back = document.createElement("span");
           back.className = "reserve-card card-back";
           back.style.setProperty("--edge-index", index);
           back.setAttribute("aria-hidden", "true");
-          el.append(back);
+          cards.append(back);
         }
       }
       el.setAttribute("role", "img");
