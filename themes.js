@@ -3,6 +3,27 @@
 
   // Item variants are WebP filename stems in themes/<id>/. Trays use the names in items.
   const defaultVariants = Object.fromEntries(Array.from("abcdef", (color) => [color, [color, `${color}-2`]]));
+  // Additional hand-authored forms for categories that recur within a level.
+  const extraForms = {
+    "christmas": "ab", "cups": "b", "bakery": "cd",
+    "seaside": "acde", "stationery": "ade", "garden": "cde",
+    "breakfast": "abcde", "camping": "abde", "frozen-treats": "abcdef",
+    "winter-warmth": "b", "tea-time": "abcde", "music": "bce",
+    "retro-tech": "abcd", "space": "abcde", "vegetables": "abcdf",
+    "desert": "abcde", "sushi": "abcde", "forest": "abcde",
+    "birthday": "bd", "autumn": "abcd", "desk": "bcdef",
+    "patisserie": "abcd", "rainy-day": "cde", "underwater": "abcde",
+    "bathroom": "abcde", "transit": "abcde", "flowers": "abcde",
+    "lantern-festival": "abc", "coffee-shop": "abcd", "pets": "abcde",
+    "picnic": "abcde", "market": "abcde", "sailing": "abcde",
+    "kitchen": "abcdef", "snow-mountain": "abcdef", "travel": "abcde",
+    "minerals": "abcdef", "night-market": "ab", "art-class": "abcd",
+    "tropical": "ac", "toolbox": "abcde", "halloween": "abcde",
+    "aquarium": "abcde", "juice-bar": "abcde", "toy-garage": "abcde",
+    "natural-history": "abcde", "terrace": "abcde", "bedtime": "abc",
+    "railway": "bcd", "laboratory": "abcde", "celebration": "abcde",
+    "four-seasons": "abcde",
+  };
   const themes = [
     { id: "christmas", name: "圣诞", items: ["圣诞树", "礼物盒", "拐杖糖", "铃铛", "圣诞袜", "姜饼人"],
       variants: { a: ["a-1", "a-2"], b: ["b-1", "b-2"] } },
@@ -136,7 +157,14 @@
     { id: "laboratory", name: "未来实验室", items: ["锥形瓶", "显微镜", "试管架", "芯片", "小机器人", "培养皿"] },
     { id: "celebration", name: "节庆礼盒", items: ["蝴蝶结", "礼物筒", "纸彩屑炮", "丝带卷", "手摇铃", "蜡封信"] },
     { id: "four-seasons", name: "四季收纳", items: ["春苗", "夏扇", "秋南瓜", "冬雪球", "木收纳盒", "藤提篮"] },
-  ].map((theme) => ({ ...theme, variants: { ...defaultVariants, ...theme.variants } }));
+  ].map(theme => {
+    const variants = { ...defaultVariants, ...theme.variants };
+    for (const color of extraForms[theme.id] ?? "") {
+      const [first, ...others] = variants[color];
+      variants[color] = [first, color + "-studio", ...others];
+    }
+    return { ...theme, variants };
+  });
 
   // Revisit familiar collections in the advanced combination chapters.
   const revisits = [17,34,25,16,4,47,9,26,43,5,22,39,33,18,35,52,14,31,48,45,27,44,6,23,46,8,19,36,53,15,32,49,11,28,54,7,37,41,38,29,3,12,16,33,53];

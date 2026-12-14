@@ -288,7 +288,7 @@
   }
 
   function themeImage(theme, art) {
-    return window.CardThemeAssets?.[theme]?.[art] ?? `themes/${theme}/${art}.webp`;
+    return window.CardThemeAssets?.[theme]?.[art] ?? `themes/${theme}/${art}.webp?v=optical-r1`;
   }
 
   function drawAvatar(portrait, index, frame) {
