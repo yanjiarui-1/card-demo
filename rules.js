@@ -24,12 +24,12 @@
     const make = (code, id) => {
       if (code === ".") return null;
       if (code === "w") return { id, wild: true };
-      const rock = /^r([1-6])$/.exec(code);
-      if (rock) return { id, rockGroup: Number(rock[1]) };
+      const hammer = /^h([1-6])$/.exec(code);
+      if (hammer) return { id, hammerGroup: Number(hammer[1]) };
       const faceDown = code.startsWith("?");
-      const match = /^([a-f])([1-9])?(?:([klh])([1-6])([1-6])?)?$/.exec(faceDown ? code.slice(1) : code);
+      const match = /^([a-f])([1-9])?(?:([klg])([1-6])([1-6])?)?$/.exec(faceDown ? code.slice(1) : code);
       if (!match || (match[5] && (match[3] !== "l" || match[4] === match[5]))) throw new Error(`Invalid card: ${code}`);
-      if (match[2] && (match[3] === "k" || match[3] === "h")) {
+      if (match[2] && (match[3] === "k" || match[3] === "g")) {
         throw new Error(`A tray cannot be a tool: ${code}`);
       }
       const card = match[2]
@@ -40,7 +40,7 @@
         card.faceDown = true;
       }
       if (match[3]) {
-        const groupField = { k: "keyGroup", l: "lockGroup", h: "hammerGroup" }[match[3]];
+        const groupField = { k: "keyGroup", l: "lockGroup", g: "giftGroup" }[match[3]];
         card[groupField] = Number(match[4]);
       }
       if (match[5]) card.lockGroup2 = Number(match[5]);
@@ -70,28 +70,28 @@
     const keys = new Set();
     const locks = new Set();
     const hammers = new Set();
-    const rocks = new Set();
+    const gifts = new Set();
     const cards = cardsIn(state);
     for (const card of cards) {
-      if (card.rockGroup) {
-        if (rocks.has(card.rockGroup)) throw new Error(`Duplicate rock number: ${level.name}`);
-        rocks.add(card.rockGroup);
+      if (card.hammerGroup) {
+        if (hammers.has(card.hammerGroup)) throw new Error(`Duplicate hammer number: ${level.name}`);
+        hammers.add(card.hammerGroup);
         continue;
       }
       if (card.cap) state.goal++;
       if (card.keyGroup) keys.add(card.keyGroup);
       for (const group of lockGroups(card)) locks.add(group);
-      if (card.hammerGroup) {
-        if (hammers.has(card.hammerGroup)) throw new Error(`Duplicate hammer number: ${level.name}`);
-        hammers.add(card.hammerGroup);
+      if (card.giftGroup) {
+        if (gifts.has(card.giftGroup)) throw new Error(`Duplicate gift number: ${level.name}`);
+        gifts.add(card.giftGroup);
       }
     }
     if (keys.size !== locks.size || [...locks].some((group) => !keys.has(group))) {
       throw new Error(`Unmatched lock or key: ${level.name}`);
     }
     if (locks.size) state.openedLocks = 0;
-    if (hammers.size !== rocks.size) {
-      throw new Error(`Unequal numbers of rocks and hammers: ${level.name}`);
+    if (hammers.size !== gifts.size) {
+      throw new Error(`Unequal numbers of gifts and hammers: ${level.name}`);
     }
     const { balance, wilds } = countSupply(cards);
     if (!state.goal || balance.some((amount) => amount > 0) ||
@@ -162,11 +162,11 @@
 
   function placement(state, from, to) {
     const moving = get(state, from);
-    if (!moving || moving.cap || moving.rockGroup || moving.faceDown || !valid(state, to) || same(from, to) ||
+    if (!moving || moving.cap || moving.giftGroup || moving.faceDown || !valid(state, to) || same(from, to) ||
         iceAt(state, from) || iceAt(state, to) || isLocked(state, moving)) return null;
     const target = get(state, to);
     if (target) {
-      if (target.rockGroup && moving.hammerGroup) return { kind: "strike", cost: 1 };
+      if (target.giftGroup && moving.hammerGroup && !target.faceDown && !isLocked(state, target)) return { kind: "strike", cost: 1 };
       if (moving.hammerGroup || !target.cap || target.count >= target.cap || isLocked(state, target)) return null;
       return moving.wild || target.color === moving.color ? { kind: "merge", cost: 1 } : { kind: "wrongTray" };
     }
@@ -210,7 +210,7 @@
     const places = locations(state, true);
     for (const from of places) {
       const card = get(state, from);
-      if (!card || card.cap || card.rockGroup || card.faceDown) continue;
+      if (!card || card.cap || card.giftGroup || card.faceDown) continue;
       for (const to of places) {
         const action = check(state, from, to);
         if (action?.cost) result.push({ from, to });
@@ -245,7 +245,7 @@
     let moves = 0;
     for (const card of cardsIn(state)) {
       if (card.cap) moves += card.cap - card.count;
-      if (card.rockGroup) moves++;
+      if (card.hammerGroup) moves++;
     }
     return moves;
   }
@@ -253,7 +253,7 @@
   function finishSearch(takeNode) {
     const cardKey = (card) => card ? [
       card.color, card.cap ? card.cap - card.count : 0, card.wild, card.faceDown,
-      card.rockGroup, card.hammerGroup, card.keyGroup, card.lockGroup, card.lockGroup2,
+      card.hammerGroup, card.giftGroup, card.keyGroup, card.lockGroup, card.lockGroup2,
     ].join(":") : ".";
     const ordinaryMove = (kind) => kind === "merge" || kind === "strike";
     return (initial) => {
@@ -293,7 +293,7 @@
   function adjustableReserve(state, fresh) {
     return state.queues.flatMap((queue, col) => state.ice?.[col] ? [] :
       queue.flatMap((card, index) => (index > 0 || fresh[col]) && card.color &&
-        !card.keyGroup && !card.lockGroup && !card.hammerGroup && !card.faceDown
+        !card.keyGroup && !card.lockGroup && !card.giftGroup && !card.faceDown
         ? [{ card, col, index }] : []));
   }
 
@@ -408,15 +408,14 @@
     const target = get(state, to);
     let completed = false;
     let unlocked = 0;
-    let broken = null;
+    let openedGift = null;
     const thawed = [];
     const revealed = [];
-    if (action.kind !== "strike") set(from, null);
+    set(from, null);
     if (action.kind === "strike") {
-      const { hammerGroup, ...ordinaryCard } = piece;
-      set(from, ordinaryCard);
-      set(to, null);
-      broken = { ...to, group: target.rockGroup };
+      const { giftGroup, ...item } = target;
+      set(to, item);
+      openedGift = { ...to, group: giftGroup };
     } else if (action.kind === "merge") {
       if (piece.keyGroup && !(state.openedLocks & lockBit(piece.keyGroup))) {
         unlocked = piece.keyGroup;
@@ -460,7 +459,7 @@
       assistedRefill = parked && prepareHoldingPreview(next, fresh, from.col, piece, next.openingTrays > 0);
       closeRefill = !assistedRefill && next.closeFinish === "ready" && prepareCloseFinish(next, fresh);
     }
-    return { next, action, completed, refill, piece, target, thawed, unlocked, broken, revealed, openingTray, closeRefill, assistedRefill };
+    return { next, action, completed, refill, piece, target, thawed, unlocked, openedGift, revealed, openingTray, closeRefill, assistedRefill };
   }
 
   function magnet(state, to) {

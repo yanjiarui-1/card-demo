@@ -39,8 +39,6 @@
   const snowflake = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10.5l4-.9-1-4M20.5 13.5l-4 .9 1 4M6.5 18.5l1-4-4-.9M17.5 5.5l-1 4 4 .9"/></svg>';
   const lockIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>';
   const keyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-5-5 3-3m0 6 3-3"/></svg>';
-  const hammerIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 12-8 8-2-2 8-8m-4-4 4-4 8 8-4 4-8-8Zm9 7 2 2 4-4-2-2"/></svg>';
-  const rockGlyph = '<path d="m5 31 5-15 11-7 12 3 8 12 2 10-9 6H13Z" fill="#8390a3" stroke="#c3cddc" stroke-width="1.8" stroke-linejoin="round"/><path d="m10 17 12 4 10-7m-10 7 4 10-12 7m12-7 14 3" fill="none" stroke="#444f66" stroke-width="2" stroke-linejoin="round"/>';
   const wildGlyph = '<path d="M24 4 29 18 43 24 29 30 24 44 19 30 5 24 19 18Z" fill="currentColor"/><path d="M24 15v18m-9-9h18" stroke="#e9fff4" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="10" r="2" fill="currentColor"/><circle cx="38" cy="38" r="2" fill="currentColor"/>';
   const carrot = byId("carrot-art").innerHTML.trim();
   const profileNameInput = byId("profile-name-input");
@@ -63,12 +61,12 @@
   const mechanics = {
     ice: ["冰冻列", "冰会封住列顶和候补。每收齐一个托盘，所有冰冻列各融一层。融完后，这一列恢复补牌。"],
     lock: ["锁与钥匙", "把钥匙牌放进同类托盘，就能解开相同编号的锁。双锁要两把钥匙。"],
-    rock: ["石头与锤子", "一把锤子可以敲碎任意一块可操作的石头。石头让出格子，原来的牌仍可归类。"],
+    gift: ["锤子与礼盒", "把锤子拖到礼盒上。锤子用一次就消失，盒里的物品会留在原位，再把它放进同类托盘。"],
     mystery: ["问号牌", "从问号牌的上、下、左、右归类移走一张牌，或收齐紧邻的托盘，就能翻开问号。"],
     frostKeys: ["冰钥双门", "两把钥匙分别冻在一层冰和两层冰里。先收齐一类取出第一把，归类开锁，再找第二把。"],
-    keyCache: ["石门藏钥", "石缝里的钥匙记号指向这一列的下一张钥匙牌。用锤子敲开石头，再把钥匙归类。"],
+    hammerKey: ["锤后藏钥", "用带钥匙记号的锤子打开礼盒。这把锤子让出格子，同列的钥匙牌就能落下。"],
     twinReveal: ["双钥翻窗", "两张问号夹着一张可以归类的牌。移走中间的牌，同时翻出两把钥匙。"],
-    confluence: ["五艺合流", "冰、锁、石头、问号和万能牌同场。先从能归类的邻牌和能敲开的石头入手。"],
+    confluence: ["五艺合流", "冰、锁、礼盒、问号和万能牌同场。先从能归类的邻牌和能打开的礼盒入手。"],
     wild: ["万能牌", "万能牌可以填入任意托盘一格。先看看哪类物品不够，把万能牌留给它。"],
   };
   const savedMechanics = readSaved(mechanicKey);
@@ -370,6 +368,24 @@
     profile.showModal();
   }
 
+  function upgradeHammerCards(snapshot) {
+    // Older rounds attached the item to the hammer. Keep that item's ID and
+    // position in a box, and let the matching former obstacle become a tool.
+    function upgrade(card) {
+      if (card?.rockGroup) {
+        const { rockGroup, ...rest } = card;
+        return { ...rest, hammerGroup: rockGroup };
+      }
+      if (card?.hammerGroup && card.color) {
+        const { hammerGroup, ...rest } = card;
+        return { ...rest, giftGroup: hammerGroup };
+      }
+      return card;
+    }
+    return { ...snapshot, grid: snapshot.grid.map(col => col.map(upgrade)),
+      queues: snapshot.queues.map(col => col.map(upgrade)), held: snapshot.held.map(upgrade) };
+  }
+
   function withHoldingSlots(snapshot) {
     if (snapshot.held.length === 4 && Number.isInteger(snapshot.lockedHolding)) return snapshot;
     return { ...snapshot, held: Array.from({ length: 4 }, (_, i) => snapshot.held[i] ?? null), lockedHolding: 0b1100 };
@@ -387,9 +403,18 @@
     return images;
   }
 
+  function mechanicImage(kind) {
+    const image = document.createElement("img");
+    image.className = "theme-image";
+    image.alt = "";
+    image.draggable = false;
+    image.src = kind === "gift" ? themeImage("christmas", "b-1") : themeImage("toolbox", "c");
+    return image;
+  }
+
   function makeTile(card, preview = false) {
     const el = document.createElement("span");
-    el.className = card.faceDown ? "tile mystery" : card.rockGroup ? "tile rock" :
+    el.className = card.faceDown ? "tile mystery" : card.giftGroup ? "tile gift-box" : card.hammerGroup ? "tile hammer" :
       card.cap ? "tile tray" : card.wild ? "tile wild" : "tile";
     el.dataset.cardId = card.id;
     el.setAttribute("aria-hidden", "true");
@@ -407,6 +432,8 @@
       count.className = "tray-count";
       count.textContent = `${card.count}/${card.cap}`;
       el.append(name, count);
+    } else if (card.giftGroup || card.hammerGroup) {
+      el.append(mechanicImage(card.giftGroup ? "gift" : "hammer"));
     } else if (card.color) {
       el.classList.add("themed");
       const image = document.createElement("img");
@@ -417,20 +444,20 @@
       image.src = themeImage(theme.id, art?.split("-")[0] === card.color ? art : card.color);
       el.append(image);
     } else {
-      const glyph = card.rockGroup ? rockGlyph : wildGlyph;
+      const glyph = wildGlyph;
       el.innerHTML = `<svg class="glyph" viewBox="0 0 48 48">${glyph}</svg>`;
     }
     const lockIds = R.lockGroups(card);
     if (lockIds.length) el.dataset.lockGroups = lockIds.join(" ");
     const locks = R.locksRemaining(state, card);
-    if (locks.length || card.keyGroup || card.hammerGroup) {
+    if (locks.length || card.keyGroup) {
       const strip = document.createElement("span");
       strip.className = "card-badges";
       const groups = locks.length ? locks : [card.keyGroup || 0];
-      const icon = locks.length ? lockIcon : card.hammerGroup ? hammerIcon : keyIcon;
+      const icon = locks.length ? lockIcon : keyIcon;
       for (const group of groups) {
         const badge = document.createElement("span");
-        badge.className = `lock-key-badge${card.hammerGroup ? " rock-tool-badge" : ""}`;
+        badge.className = "lock-key-badge";
         if (group) badge.dataset.group = group;
         badge.innerHTML = group ? `${icon}<b>${group}</b>` : icon;
         strip.append(badge);
@@ -450,10 +477,10 @@
 
   const keyFor = (at) => at.zone === "hold" ? `h${at.slot}` : `c${at.col}r${at.row}`;
   const labelFor = (at) => at.zone === "hold" ? t("暂存位 {0}", at.slot + 1) : t("第 {0} 列，距底 {1} 格", at.col + 1, at.row + 1);
-  function rockCache(at) {
-    if (at.zone !== "board" || !R.get(state, at)?.rockGroup) return null;
+  function hammerCache(at) {
+    if (at.zone !== "board" || !R.get(state, at)?.hammerGroup) return null;
     const next = state.queues[at.col][0];
-    if (next?.hammerGroup) return "hammer";
+    if (next?.giftGroup && !next.faceDown) return "gift";
     return stage >= 70 && next?.keyGroup && !next.faceDown ? "key" : null;
   }
 
@@ -544,25 +571,25 @@
       const locks = card?.faceDown ? [] : R.locksRemaining(state, card);
       const locked = locks.length > 0;
       element.dataset.type = layers ? "frozen" : card?.faceDown ? "mystery" : locked ? "locked" : !card ? "empty"
-        : card.rockGroup ? "rock" : card.cap ? "tray" : "item";
+        : card.giftGroup ? "gift" : card.cap ? "tray" : "item";
       element.replaceChildren(...(card ? [makeTile(card)] : []));
       if (layers) element.append(makeFrost(layers));
-      const cache = rockCache(at);
+      const cache = hammerCache(at);
       if (cache) {
         const marker = document.createElement("span");
-        marker.className = "rock-cache";
+        marker.className = "hammer-cache";
         marker.setAttribute("aria-hidden", "true");
-        marker.innerHTML = cache === "key" ? keyIcon : hammerIcon;
+        if (cache === "key") marker.innerHTML = keyIcon;
+        else marker.append(mechanicImage("gift"));
         element.append(marker);
       }
-      const description = !card ? t("空位") : card.faceDown ? t("问号牌，类别隐藏") : card.rockGroup ? t("石头") : card.wild ? t("万能牌") : card.cap
+      const description = !card ? t("空位") : card.faceDown ? t("问号牌，类别隐藏") : card.giftGroup ? t("未打开的礼盒") : card.hammerGroup ? t("开盒锤") : card.wild ? t("万能牌") : card.cap
         ? t("{0}托盘，{1}/{2}", categoryName(card.color), card.count, card.cap) : categoryName(card.color);
       const effects = [
         layers ? t("冰冻 {0} 层", layers) : "",
         ...locks.map((group) => t("{0} 号锁", group)),
         !card?.faceDown && card?.keyGroup ? t("{0} 号钥匙", card.keyGroup) : "",
-        !card?.faceDown && card?.hammerGroup ? t("带锤子") : "",
-        cache ? t(cache === "key" ? "石缝下有钥匙" : "石缝下有锤子") : "",
+        cache ? t(cache === "key" ? "移走锤子会带出钥匙" : "移走锤子会带出礼盒") : "",
       ].filter(Boolean);
       element.setAttribute("aria-label", [labelFor(at), description, ...effects].join(language === "en" ? ", " : "，"));
     }
@@ -593,7 +620,7 @@
       }
       el.setAttribute("role", "img");
       const kind = next?.faceDown ? "问号牌" : next?.cap ? "托盘牌" :
-        next?.wild ? "万能牌" : next?.rockGroup ? "石头" : "物品牌";
+        next?.wild ? "万能牌" : next?.giftGroup ? "礼盒" : next?.hammerGroup ? "开盒锤" : "物品牌";
       const label = next ? `${t("第 {0} 列候补 {1} 张", col + 1, queue.length)} · ${t("下一张：{0}", t(kind))}`
         : t("第 {0} 列候补已空", col + 1);
       el.setAttribute("aria-label", frozen ? `${label} · ${t("冰冻期间暂停补牌")}` : label);
@@ -766,8 +793,9 @@
     const compatibleRun = formalRun?.layoutRevision === layoutRevision && formalRun.stage === stage && formalRun.state;
     if (!testing && !retry && compatibleRun) {
       ({ state, stars, wildUndo } = formalRun);
-      state = withHoldingSlots(state);
-      undoHistory = formalRun.undoHistory ?? [];
+      state = withHoldingSlots(upgradeHammerCards(state));
+      if (wildUndo) wildUndo = { ...wildUndo, state: upgradeHammerCards(wildUndo.state) };
+      undoHistory = (formalRun.undoHistory ?? []).map(upgradeHammerCards);
     }
     const originalDepth = Math.max(0, ...level.reserve.map(column => column.trim().split(/\s+/).length - 1));
     const savedDepth = Math.max(0, ...state.queues.map(queue => queue.length - 1));
@@ -780,8 +808,11 @@
     render();
     setFeedback("");
     saveRun();
-    if (roundStatus() === "active" && !retry && level.intro && (testing || !seenMechanics.has(level.intro))) {
-      showMechanicIntro(level.intro);
+    let intro = level.intro;
+    if (!testing && !seenMechanics.has("gift") && (!intro || seenMechanics.has(intro)) &&
+        [...state.grid, ...state.queues, state.held].some(col => col.some(card => card?.giftGroup))) intro = "gift";
+    if (roundStatus() === "active" && !retry && intro && (testing || !seenMechanics.has(intro))) {
+      showMechanicIntro(intro);
     } else {
       startPlay();
     }
@@ -875,14 +906,14 @@
     const tokens = {
       ice: [["ice", snowflake]],
       lock: [["lock", lockIcon], ["key", keyIcon]],
-      rock: [["rock", makeTile({ rockGroup: 1 }).querySelector(".glyph").outerHTML], ["hammer", hammerIcon]],
+      gift: [["hammer", mechanicImage("hammer").outerHTML], ["gift", mechanicImage("gift").outerHTML]],
       mystery: [["mystery", "<strong>?</strong>"]],
       wild: [["wild", makeTile({ wild: true }).innerHTML]],
     };
     tokens.frostKeys = [tokens.ice[0], tokens.lock[1]];
-    tokens.keyCache = [tokens.rock[0], tokens.lock[1]];
+    tokens.hammerKey = [tokens.gift[0], tokens.lock[1]];
     tokens.twinReveal = [tokens.mystery[0], tokens.lock[1], tokens.mystery[0]];
-    tokens.confluence = [tokens.ice[0], tokens.rock[1], tokens.wild[0]];
+    tokens.confluence = [tokens.ice[0], tokens.gift[1], tokens.wild[0]];
     art.replaceChildren(...tokens[key].map(([kind, graphic]) => {
       const token = document.createElement("span");
       token.className = `mechanic-token mechanic-${kind}`;
@@ -950,9 +981,8 @@
       return;
     }
     if (selected && tryPlacement(selected, at)) return;
-    if (card?.rockGroup) {
-      const cache = rockCache(at);
-      setFeedback(t(cache === "key" ? "敲开这块石头，带出钥匙" : cache ? "石缝露出锤柄，敲开会带出另一把锤子" : "把带锤子的牌移到石头上"), "warn");
+    if (card?.giftGroup) {
+      setFeedback(t("用锤子打开礼盒，取出里面的物品"), "warn");
       return;
     }
     if (R.same(selected, at)) {
@@ -960,7 +990,7 @@
       setFeedback("");
     } else if (card && !card.cap) {
       const options = R.options(state, at);
-      const needsChoice = card.hammerGroup && options.filter((to) => R.check(state, at, to).kind === "strike").length > 1;
+      const needsChoice = card.hammerGroup && options.filter((to) => R.check(state, at, to).kind === "strike").length !== 1;
       if (quick && !card.wild && !needsChoice) {
         const target = autoTarget(at);
         if (target) {
@@ -970,11 +1000,11 @@
       }
       selected = at;
       const hint = card.wild ? t("选择一个托盘，万能牌会填入一格")
-        : card.hammerGroup ? t("选一块石头敲开") : "";
+        : card.hammerGroup ? t(options.some(to => R.check(state, at, to).kind === "strike") ? "选择一个礼盒打开" : "先整理候补礼盒所在的列，也可以暂存锤子") : "";
       setFeedback(options.length ? hint : t("这张牌暂时没有去处"));
     } else if (selected) {
       const hammer = R.get(state, selected)?.hammerGroup;
-      setFeedback(hammer && card?.cap ? t("先敲碎一块石头，再把这张牌归类")
+      setFeedback(hammer && card?.cap ? t("把锤子移到礼盒上")
         : card?.cap ? t("找同一类物件的托盘") : t("这个位置不能落牌"), "warn");
     } else if (card?.cap) {
       setFeedback(t("先选一张{0}，再放入这个托盘", categoryName(card.color)));
@@ -1012,7 +1042,7 @@
     const priorities = { strike: 0, merge: 1, hold: 2, relocate: 3 };
     const choices = R.actions(state).map((move) => ({ ...move, kind: R.check(state, move.from, move.to).kind }));
     choices.sort((a, b) => priorities[a.kind] - priorities[b.kind] ||
-      Number(Boolean(b.kind === "strike" && rockCache(b.to))) - Number(Boolean(a.kind === "strike" && rockCache(a.to))));
+      Number(Boolean(b.kind === "strike" && hammerCache(b.from))) - Number(Boolean(a.kind === "strike" && hammerCache(a.from))));
     const suggestion = choices.find(({ from, to }) =>
       !R.get(state, from).wild || !R.apply(state, from, to)?.next.wildShortage);
     if (!suggestion) {
@@ -1358,13 +1388,19 @@
         tile.classList.add("unlocked");
       }
     }
-    if (detail.broken) {
-      const burst = document.createElement("span");
-      burst.className = "rock-burst";
-      burst.setAttribute("aria-hidden", "true");
-      burst.innerHTML = '<svg viewBox="0 0 48 48"><path d="m5 12 13 1-4 10Zm23-7 12 6-12 7ZM4 36l13-9 2 13Zm26-10 14 6-11 9Z"/></svg>';
-      destination.append(burst);
-      burst.addEventListener("animationend", () => burst.remove(), { once: true });
+    if (detail.openedGift) {
+      const item = [...document.querySelectorAll(".cell .tile")].find(tile => tile.dataset.cardId === detail.target.id);
+      if (item) {
+        const wrapping = makeTile(detail.target);
+        item.append(wrapping);
+        runEffect(wrapping, [
+          { opacity: 1, transform: "none" },
+          { opacity: 1, transform: "scale(.92) rotate(-5deg)", offset: .4 },
+          { opacity: 0, transform: "translateY(-12%) scale(1.12) rotate(6deg)" },
+        ], { duration: 285, easing: "ease-out" }, () => wrapping.remove());
+        sparkBurst(item.parentElement, 8, { delay: 115, stars: true });
+        animationTime = Math.max(animationTime, 285);
+      }
     }
     if (detail.revealed.length) {
       const revealed = new Set(detail.revealed);
@@ -1411,7 +1447,7 @@
     if (sourceEl === document.activeElement && sourceEl.dataset.type !== "item") {
       destination.focus({ preventScroll: true });
     }
-    const success = detail.completed || detail.unlocked || detail.broken || detail.revealed.length;
+    const success = detail.completed || detail.unlocked || detail.openedGift || detail.revealed.length;
     const wrong = detail.next.wildShortage;
     if (wrong) showPlacementError(destination);
     if (praise) showClutch(t(praise));
@@ -1421,7 +1457,7 @@
     if (praise) messages.push(t(praise));
     if (detail.openingTray) messages.push(t("暂存后带出可用托盘"));
     if (detail.unlocked) messages.push(t("已打开 {0} 号锁", detail.unlocked));
-    if (detail.broken) messages.push(t("石头已敲碎 · 这张牌现在可以归类"));
+    if (detail.openedGift) messages.push(t("礼盒已打开 · 把露出的物品放进同类托盘"));
     if (detail.revealed.length) messages.push(t("翻开 {0} 张问号牌", detail.revealed.length));
     if (detail.piece.wild && sorting && !detail.completed) {
       messages.push(t("万能牌填入{0}托盘一格", categoryName(detail.target.color)));

@@ -416,18 +416,20 @@ body:has(.play:not([hidden])) {
   font-size: clamp(8px, calc(var(--badge-icon) * .58), 12px); line-height: 1;
 }
 .lock-key-badge[data-group="2"] { background: #49356c; color: #e0ceff; }
-.rock-cache {
+.hammer-cache {
   position: absolute; right: 2px; bottom: 3px; z-index: 2; display: grid; place-items: center;
   width: 28%; aspect-ratio: 1; border-radius: 28%; background: #ffe7b4; color: #7b522c;
   border: 1px solid #fff8e4; box-shadow: 0 1px 5px #30281c6b; pointer-events: none;
 }
-.rock-cache svg { width: 76%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tile.rock { --card: #394254; --card-ink: #d7e1f1; --edge: #252c3d; }
+.hammer-cache svg { width: 76%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hammer-cache img { width: 90%; height: 90%; object-fit: contain; }
+.tile.gift-box { background: linear-gradient(145deg, #f8efdb, #e8d4ae); border-color: #cfb78d; }
+.tile.hammer { background: linear-gradient(145deg, #fff3dd, #eddbbf); border-color: #cfb58e; }
 .tile.wild {
   --card: #c3f4e0; --card-ink: #284765; --edge: #688eb0;
   background: linear-gradient(135deg, #fce5ad, var(--card) 46%, #c7bfff);
 }
-.cell[data-type="rock"] { cursor: help; }
+.cell[data-type="gift"] { cursor: help; }
 .cell[data-type="mystery"] { cursor: help; }
 .tile.mystery {
   --edge: #775298;
@@ -447,8 +449,6 @@ body:has(.play:not([hidden])) {
   from { transform: rotateY(90deg) scale(.83); opacity: .12; }
   to { transform: rotateY(0) scale(1); opacity: 1; }
 }
-.lock-key-badge.rock-tool-badge { background: #704019; color: #ffddb2; }
-.lock-key-badge.rock-tool-badge[data-group="2"] { background: #1f5351; color: #a1f4dd; }
 .lock-key-badge svg {
   width: var(--badge-icon); height: var(--badge-icon); fill: none; stroke: currentColor;
   stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
@@ -457,15 +457,6 @@ body:has(.play:not([hidden])) {
 @keyframes unlocked {
   from { background: #fff5bf; opacity: .7; transform: scale(2.7); }
   to { opacity: 0; }
-}
-.rock-burst {
-  position: absolute; z-index: 3; inset: 0; display: grid; place-items: center;
-  color: #ffe3b0; pointer-events: none; animation: shatter .28s ease-out both;
-}
-.rock-burst svg { width: 70%; height: 70%; fill: currentColor; }
-@keyframes shatter {
-  from { opacity: 1; transform: scale(.45) rotate(-12deg); }
-  to { opacity: 0; transform: scale(1.35) rotate(12deg); }
 }
 .frost {
   position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
@@ -479,7 +470,7 @@ body:has(.play:not([hidden])) {
   padding: 2px 4px; border-radius: 6px; background: #163855; color: #e1f9ff;
   font-size: .875rem; line-height: 1;
 }
-.cell[data-type="frozen"] .rock-cache { left: 2px; right: auto; }
+.cell[data-type="frozen"] .hammer-cache { left: 2px; right: auto; }
 .cell.thawed { animation: thawed .32s ease-out; }
 @keyframes thawed {
   0% { box-shadow: 0 0 0 3px #a1e4ffaa, inset 0 0 18px #a1e4ffb0; }
@@ -695,7 +686,7 @@ dialog::backdrop { background: #100b21aa; backdrop-filter: blur(4px); }
 .mechanic-ice { color: #216389; background: linear-gradient(138deg, #f5ffff, #90d3ec 69%, #59a6d2); }
 .mechanic-lock { color: #734a29; }
 .mechanic-key { color: #3d705a; background: linear-gradient(140deg, #e4f1d7, #97c4a1); }
-.mechanic-rock { background: linear-gradient(145deg, #f0f0eb, #b1afc5); }
+.mechanic-gift { background: linear-gradient(145deg, #fff4dc, #ead4aa); }
 .mechanic-hammer { color: #8c513c; background: linear-gradient(145deg, #fce6d6, #e9a587); }
 .mechanic-mystery { color: #fff4ff; background: linear-gradient(145deg, #ad82cf, #64478f); font-size: clamp(2.7rem, 12vmin, 4.5rem); }
 .mechanic-wild { color: #556888; background: linear-gradient(140deg, #ffdc91, #c7ecbb 46%, #cdc7f0); }
