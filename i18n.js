@@ -2,6 +2,7 @@
   "use strict";
 
   const english = {
+    "继续旧局": "Resume Old Daily",
     "每日挑战": "Daily Challenge", "继续挑战": "Resume Daily", "今日已完成": "Daily Complete",
     "每日挑战完成！": "Daily Complete!", "剩余 {0} 根胡萝卜": "{0} carrots left",
     "这是{0} · {1}": "That's a {0} · {1}",
@@ -126,6 +127,7 @@
   };
 
   const themes = {
+    harbor2: "Harbor Hunt|Pirate|Fisher|Fish|Dolphin|Barrel|Bucket|Crab|Lobster|Sailboat|Motorboat|Beacon|Chest|Shell|Coral|Float|Octopus",
     harbor: "Harbor Hunt|Pirate|Fisher|Fish|Dolphin|Barrel|Bucket",
     christmas: "Christmas|Christmas tree|Gift box|Candy cane|Bell|Stocking|Gingerbread",
     cups: "Cups|Mug|Goblet|Thermos|Teacup|Tumbler|Paper coffee cup",

@@ -8,12 +8,12 @@
   const daily = window.CardDaily;
   const dailyKey = "card-demo:daily:harbor:v1";
   const dailyIndex = levels.length;
-  let dailyDay, homeDay;
+  let dailyDay, homeDay, legacyDaily = false;
   const isDaily = () => stage === dailyIndex;
-  const themeAt = index => index === dailyIndex ? daily.theme : themes[index];
+  const themeAt = index => index === dailyIndex ? (legacyDaily ? daily.legacyTheme : daily.theme) : themes[index];
   const localizedTheme = index => window.CardText.themeFor(language, themeAt(index));
-  const currentLevel = () => isDaily() ? daily.forDay(dailyDay) : levels[stage];
-  const categoryName = (color) => localizedTheme(stage).items["abcdef".indexOf(color)];
+  const currentLevel = () => isDaily() ? daily.forDay(dailyDay, legacyDaily) : levels[stage];
+  const categoryName = (color) => localizedTheme(stage).items[(isDaily() ? daily.colors : "abcdef").indexOf(color)];
   const byId = (id) => document.getElementById(id);
   const playfield = byId("playfield");
   const reserveRow = byId("reserve");
@@ -261,7 +261,7 @@
       if (dailyDay !== daily.dateKey()) return;
       const previous = readSaved(dailyKey);
       if (previous?.day === dailyDay && previous.done) return;
-      saveLocal(dailyKey, { day: dailyDay, state, stars, inventory, undoHistory, done: state.collected === state.goal });
+      saveLocal(dailyKey, { version: legacyDaily ? 1 : 2, day: dailyDay, state, stars, inventory, undoHistory, done: state.collected === state.goal });
       return;
     }
     if (testing || stage !== rankStore.progress().cleared) return;
@@ -303,7 +303,7 @@
     const record = readSaved(dailyKey);
     const today = record?.day === homeDay ? record : null;
     byId("daily").disabled = !!today?.done;
-    byId("daily-label").textContent = t(today?.done ? "今日已完成" : today ? "继续挑战" : "每日挑战");
+    byId("daily-label").textContent = t(today?.done ? "今日已完成" : today ? today.version === 2 ? "继续挑战" : "继续旧局" : "每日挑战");
     byId("daily-date").textContent = new Date().toLocaleDateString(language === "en" ? "en-US" : "zh-CN", { month: "short", day: "numeric" });
   }
 
@@ -791,6 +791,8 @@
       dailyDay = daily.dateKey();
       const record = readSaved(dailyKey);
       if (record?.day === dailyDay && record.done) return showHome();
+      // Finish an existing pre-upgrade deal with its original art and card IDs.
+      legacyDaily = !retry && record?.day === dailyDay && record.version !== 2;
     } else if (!levels[index] || (!isTest && index !== rankStore.progress().cleared)) return;
     if (picker.open) picker.close();
     if (!play.hidden && !isTest && !testing && stage === index && !retry) return;

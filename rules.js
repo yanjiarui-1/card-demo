@@ -27,8 +27,8 @@
       const hammer = /^h([1-6])$/.exec(code);
       if (hammer) return { id, hammerGroup: Number(hammer[1]) };
       const faceDown = code.startsWith("?");
-      const match = /^([a-f])([1-9][0-9]?)?(?:([klg])([1-6])([1-6])?)?$/.exec(faceDown ? code.slice(1) : code);
-      if (!match || (match[5] && (match[3] !== "l" || match[4] === match[5]))) throw new Error(`Invalid card: ${code}`);
+      const match = /^([a-gijm-s])([1-9][0-9]?)?(?:([klg])([1-6])([1-6])?)?$/.exec(faceDown ? code.slice(1) : code);
+      if (!match || !(level.colors ?? "abcdef").includes(match[1]) || (match[5] && (match[3] !== "l" || match[4] === match[5]))) throw new Error(`Invalid card: ${code}`);
       if (match[2] && (match[3] === "k" || match[3] === "g")) {
         throw new Error(`A tray cannot be a tool: ${code}`);
       }
