@@ -125,7 +125,7 @@
   const themes = {
     christmas: "Christmas|Christmas tree|Gift box|Candy cane|Bell|Stocking|Gingerbread",
     cups: "Cups|Mug|Goblet|Thermos|Teacup|Tumbler|Paper coffee cup",
-    fruit: "Fruit|Apple|Banana|Orange|Strawberry|Grapes|Watermelon",
+    fruit: "Fruit|Apple|Banana|Orange|Watermelon|Grapes|Strawberry",
     bakery: "Bakery|Croissant|Donut|Cupcake|Palmier|Baguette|Cookie",
     seaside: "Seaside|Shell|Parasol|Bucket|Starfish|Swim ring|Surfboard",
     stationery: "Stationery|Pencil|Scissors|Stapler|Eraser|Ruler|Tape",

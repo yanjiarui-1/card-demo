@@ -442,7 +442,8 @@
       image.alt = "";
       image.draggable = false;
       const art = itemArt.get(card.id);
-      image.src = themeImage(theme.id, art?.split("-")[0] === card.color ? art : card.color);
+      const variants = theme.variants[card.color];
+      image.src = themeImage(theme.id, variants.includes(art) ? art : variants[0]);
       el.append(image);
     } else {
       const glyph = wildGlyph;
