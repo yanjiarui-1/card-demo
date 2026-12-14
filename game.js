@@ -5,7 +5,14 @@
   const levels = window.CardLevels;
   const themes = window.CardThemes;
   const rankStore = window.CardRanking.createStore(() => localStorage, levels.length);
-  const localizedTheme = (index) => window.CardText.themeFor(language, themes[index]);
+  const daily = window.CardDaily;
+  const dailyKey = "card-demo:daily:harbor:v1";
+  const dailyIndex = levels.length;
+  let dailyDay, homeDay;
+  const isDaily = () => stage === dailyIndex;
+  const themeAt = index => index === dailyIndex ? daily.theme : themes[index];
+  const localizedTheme = index => window.CardText.themeFor(language, themeAt(index));
+  const currentLevel = () => isDaily() ? daily.forDay(dailyDay) : levels[stage];
   const categoryName = (color) => localizedTheme(stage).items["abcdef".indexOf(color)];
   const byId = (id) => document.getElementById(id);
   const playfield = byId("playfield");
@@ -244,12 +251,19 @@
   }
 
   function syncInventory() {
-    if (testing) return;
+    if (testing || isDaily()) return;
     const latest = readSaved(runKey)?.inventory;
     if (latest) Object.assign(inventory, latest);
   }
 
   function saveRun(stockChanged = false) {
+    if (isDaily()) {
+      if (dailyDay !== daily.dateKey()) return;
+      const previous = readSaved(dailyKey);
+      if (previous?.day === dailyDay && previous.done) return;
+      saveLocal(dailyKey, { day: dailyDay, state, stars, inventory, undoHistory, done: state.collected === state.goal });
+      return;
+    }
     if (testing || stage !== rankStore.progress().cleared) return;
     if (!stockChanged) syncInventory();
     formalRun = { ...(readSaved(runKey) ?? formalRun), layoutRevision, stage, state, stars, wildUndo, inventory, undoHistory };
@@ -285,6 +299,12 @@
     byId("resume").textContent = finished ? t("全部通关") :
       t(cleared || formalRun?.stage === cleared ? "继续第 {0} 关" : "开始第 {0} 关", cleared + 1);
     byId("home-levels").hidden = !finished;
+    homeDay = daily.dateKey();
+    const record = readSaved(dailyKey);
+    const today = record?.day === homeDay ? record : null;
+    byId("daily").disabled = !!today?.done;
+    byId("daily-label").textContent = t(today?.done ? "今日已完成" : today ? "继续挑战" : "每日挑战");
+    byId("daily-date").textContent = new Date().toLocaleDateString(language === "en" ? "en-US" : "zh-CN", { month: "short", day: "numeric" });
   }
 
   function themeImage(theme, art) {
@@ -424,7 +444,7 @@
       el.innerHTML = '<span class="mystery-mark">?</span>';
       return el;
     }
-    const theme = themes[stage];
+    const theme = themeAt(stage);
     if (card.cap) {
       const name = document.createElement("span");
       name.className = "tray-name";
@@ -761,12 +781,17 @@
   }
 
   function updateStageTag() {
-    byId("stage-tag").textContent = [testing ? t("测试") : "", localizedTheme(stage).name, levels[stage].difficulty]
+    if (isDaily()) byId("stage-name").textContent = t("每日挑战");
+    byId("stage-tag").textContent = [testing ? t("测试") : "", localizedTheme(stage).name, isDaily() ? "" : levels[stage].difficulty]
       .filter(Boolean).join(" · ");
   }
 
   function loadLevel(index, isTest = false, retry = false) {
-    if (!levels[index] || (!isTest && index !== rankStore.progress().cleared)) return;
+    if (index === dailyIndex) {
+      dailyDay = daily.dateKey();
+      const record = readSaved(dailyKey);
+      if (record?.day === dailyDay && record.done) return showHome();
+    } else if (!levels[index] || (!isTest && index !== rankStore.progress().cleared)) return;
     if (picker.open) picker.close();
     if (!play.hidden && !isTest && !testing && stage === index && !retry) return;
     round++;
@@ -787,16 +812,22 @@
     stage = index;
     testing = isTest;
     dragLesson = testing || !seenDragGuides.has(stage) ? dragLessons.get(stage) ?? null : null;
-    const level = levels[stage];
+    const level = currentLevel();
+    play.classList.toggle("daily-play", isDaily());
     state = withHoldingSlots(R.prepare(level));
     starCapacity = window.CardRanking.starLimit(level.difficulty);
     stars = starCapacity;
     winReward = null;
-    itemArt = assignItemArt(themes[stage].variants);
+    itemArt = assignItemArt(themeAt(stage).variants);
     if (!testing) formalRun = readSaved(runKey) ?? formalRun;
     inventory = testing ? testingInventory : { ...initialInventory, ...formalRun?.inventory };
     const compatibleRun = formalRun?.layoutRevision === layoutRevision && formalRun.stage === stage && formalRun.state;
-    if (!testing && !retry && compatibleRun) {
+    if (isDaily()) {
+      const record = readSaved(dailyKey);
+      const today = record?.day === dailyDay ? record : null;
+      inventory = { ...initialInventory, ...today?.inventory };
+      if (today && !retry) ({ state, stars, undoHistory } = today);
+    } else if (!testing && !retry && compatibleRun) {
       ({ state, stars, wildUndo } = formalRun);
       state = withHoldingSlots(upgradeHammerCards(state));
       if (wildUndo) wildUndo = { ...wildUndo, state: upgradeHammerCards(wildUndo.state) };
@@ -806,7 +837,7 @@
     const savedDepth = Math.max(0, ...state.queues.map(queue => queue.length - 1));
     playfield.style.setProperty("--reserve-depth", Math.max(originalDepth, savedDepth));
     updateStageTag();
-    byId("stage-name").textContent = `LEVEL ${stage + 1}`;
+    if (!isDaily()) byId("stage-name").textContent = `LEVEL ${stage + 1}`;
     home.hidden = true;
     play.hidden = false;
     buildBoard();
@@ -1027,7 +1058,7 @@
       saveRun();
       showPlacementError(target);
       playTone("wrong");
-      setFeedback(t("托盘类别不匹配 · {0}", t(penalty)), "warn");
+      setFeedback(isDaily() ? t("这是{0} · {1}", categoryName(R.get(state, from).color), t(penalty)) : t("托盘类别不匹配 · {0}", t(penalty)), "warn");
       pulse(28);
       if (!stars) {
         busy = true;
@@ -1494,10 +1525,10 @@
   function showResult(status) {
     const won = status === "won";
     const shortage = status === "shortage";
-    if (won && !testing && !winReward) {
+    if (won && !testing && !isDaily() && !winReward) {
       winReward = rankStore.reward(stage, stars);
     }
-    if (!testing && !won) rankStore.breakStreak(stage);
+    if (!testing && !isDaily() && !won) rankStore.breakStreak(stage);
     result.dataset.won = won;
     byId("result-mark").textContent = "✓";
     byId("result-mark").hidden = !won;
@@ -1505,7 +1536,7 @@
     byId("result-confetti").hidden = !won;
     byId("result-sad").hidden = won;
     const allDone = won && !testing && rankStore.progress().cleared === levels.length;
-    const title = t(allDone ? "全部通关！" : won ? testing ? "测试完成" : "整理完成！"
+    const title = t(won && isDaily() ? "每日挑战完成！" : allDone ? "全部通关！" : won ? testing ? "测试完成" : "整理完成！"
       : status === "carrots" ? "胡萝卜耗尽了" : shortage ? "万能牌放错了" : status === "deadlock" ? "棋盘卡住了" : "步数用完了");
     const message = won ? (state.steps === 0 ? t("最后一步完成整理！") : t("已整理 {0} 类，剩余 {1} 步。", state.goal, state.steps))
       : status === "carrots" ? t("胡萝卜已经用完，复活后可以继续整理。")
@@ -1519,7 +1550,7 @@
     points.hidden = !won || testing || !winReward?.accepted || winReward.before.ended;
     if (won) {
       drawCarrots(byId("result-stars"), t("{0} / {1} 根胡萝卜", stars, starCapacity));
-      byId("earned-stars").textContent = testing ? t("本关剩余 {0} 根胡萝卜 · 测试成绩", stars) :
+      byId("earned-stars").textContent = isDaily() ? t("剩余 {0} 根胡萝卜", stars) : testing ? t("本关剩余 {0} 根胡萝卜 · 测试成绩", stars) :
         winReward.accepted ? t("获得 {0} 根胡萝卜", winReward.awarded) : t("本关奖励已领取");
       if (!points.hidden) points.textContent = rankFormula(winReward);
     }
@@ -1527,7 +1558,7 @@
     byId("result-actions").hidden = won;
     result.showModal();
     if (!won) {
-      const initial = withHoldingSlots(R.prepare(levels[stage]));
+      const initial = withHoldingSlots(R.prepare(currentLevel()));
       const checkpoints = [wildUndo?.state, ...undoHistory.slice().reverse(), initial].filter(Boolean);
       const recovery = R.revive(state, checkpoints, status === "carrots");
       const revive = byId("result-revive");
@@ -2165,6 +2196,7 @@
     renderSelection();
     setFeedback("");
   });
+  byId("daily").addEventListener("click", () => loadLevel(dailyIndex));
   byId("resume").addEventListener("click", () => loadLevel(rankStore.progress().cleared));
   byId("back-home").addEventListener("click", () => { if (!busy) showHome(); });
   byId("home-levels").addEventListener("click", openPicker);
@@ -2338,6 +2370,7 @@
   }
   window.addEventListener("storage", (event) => {
     if (event.key === resetKey && event.newValue) { window.location.reload(); return; }
+    if (event.key === dailyKey && !home.hidden) renderHome();
     if (event.key !== runKey) return;
     if (rankVisible() && ranking.dataset.ended === "true") renderRankPrize(rankStore.snapshot());
     if (!testing && !play.hidden) {
@@ -2347,5 +2380,8 @@
   });
   refreshLanguage();
   showHome();
-  setInterval(refreshRankCountdown, 1000);
+  setInterval(() => {
+    refreshRankCountdown();
+    if (!home.hidden && homeDay !== daily.dateKey()) renderHome();
+  }, 1000);
 })();

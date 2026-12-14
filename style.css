@@ -1056,3 +1056,36 @@ body:has(.ranking:not([hidden])) {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.home #daily {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  min-height: clamp(44px, 6.7dvh, 56px); margin-top: 3px; padding: 3px 14px;
+  background: #d9eee5; color: #245747; border: 2px solid #8dbfaf;
+  border-radius: 17px; box-shadow: 0 3px 0 #639987;
+  font-size: clamp(17px, 2.6dvh, 22px); font-weight: 800;
+}
+#daily img { height: clamp(32px, 5dvh, 44px); justify-self: start; }
+#daily small { justify-self: end; font-size: clamp(11px, 3vw, 14px); }
+#daily:disabled { opacity: .75; cursor: default; }
+.daily-play .playfield { --reserve-sizing-room: calc(var(--reserve-depth) * var(--reserve-edge-height)); }
+.daily-play .tray-count { letter-spacing: -.04em; }
+.daily-play .stage-info h2 { font-size: clamp(16px, 5vw, 25px); }
+.daily-play .theme-image { width: 94%; height: 94%; }
+.daily-play .playfield {
+  --gap: clamp(3px, .95vmin, 6px);
+  --inset: clamp(4px, 1.4vmin, 9px);
+  --panel-overhead: calc(76px + var(--slot-size) + 2 * var(--inset) + 5 * var(--gap) + var(--reserve-sizing-room) + var(--mouth-height));
+  --card-width: max(20px, min(96px,
+    (var(--field-width) - 2 * var(--inset) - 2px - 5 * var(--gap)) / 6,
+    (var(--field-height) - var(--panel-overhead)) / 6.41));
+}
+.daily-play .board .cell { aspect-ratio: 1; border-radius: 8px; }
+.daily-play .tile.tray { gap: 1px; padding: 0; border-width: 1px 1px 2px; }
+.daily-play .tray-name { font-size: clamp(9px, calc(var(--card-width) * .235), 16px); }
+.daily-play .tray-count { font-size: clamp(8px, calc(var(--card-width) * .19), 14px); }
+:lang(en) .daily-play .tray-name { font-size: clamp(8px, calc(var(--card-width) * .145), 14px); }
+@media (max-height: 740px) {
+  .daily-play { --control-size: clamp(36px, 7.2dvh, 52px); gap: 3px; }
+  .daily-play .game-head { padding-block: 2px; }
+  .daily-play .playfield { --reserve-layer-space: 4px; }
+}

@@ -2,6 +2,9 @@
   "use strict";
 
   const english = {
+    "每日挑战": "Daily Challenge", "继续挑战": "Resume Daily", "今日已完成": "Daily Complete",
+    "每日挑战完成！": "Daily Complete!", "剩余 {0} 根胡萝卜": "{0} carrots left",
+    "这是{0} · {1}": "That's a {0} · {1}",
     "锤子与礼盒": "Hammers & gifts",
     "把锤子拖到礼盒上。锤子用一次就消失，盒里的物品会留在原位，再把它放进同类托盘。": "Drag the hammer onto a gift. The hammer is used up and the gift reveals an item. Sort it into its matching tray.",
     "锤后藏钥": "Key behind the hammer",
@@ -123,6 +126,7 @@
   };
 
   const themes = {
+    harbor: "Harbor Hunt|Pirate|Fisher|Fish|Dolphin|Barrel|Bucket",
     christmas: "Christmas|Christmas tree|Gift box|Candy cane|Bell|Stocking|Gingerbread",
     cups: "Cups|Mug|Goblet|Thermos|Teacup|Tumbler|Paper coffee cup",
     fruit: "Fruit|Apple|Banana|Orange|Watermelon|Grapes|Strawberry",
