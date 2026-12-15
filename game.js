@@ -42,8 +42,6 @@
   const adDialog = byId("reward-ad");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const mascot = byId("mascot");
-  const mascotRig = byId("mascot-rig");
-  const homeArt = byId("home-art");
   const sine = "cubic-bezier(.37,0,.63,1)";
   const circOut = "cubic-bezier(0,.55,.45,1)";
   const effectsEnabled = () => !motion.matches && typeof Element.prototype.animate === "function";
@@ -150,7 +148,6 @@
   let praiseTimer, rallyTimer, chain = 0, firstLike = true, lastPraise = -Infinity;
   const portraits = Array.from(byId("cheer-art").content.querySelectorAll("img"), img => img.src);
   const tier = difficulty => difficulty === "Super Hard" ? "super" : difficulty === "Hard" ? "hard" : "normal";
-  let mascotCycles = 0;
   const roundStatus = () => stars <= 0 ? "carrots" : R.status(state);
   const staticText = Array.from(document.querySelectorAll("[data-i18n]"), (el) => [el, el.textContent]);
   const staticLabels = Array.from(document.querySelectorAll("[data-i18n-label]"), (el) => [el, el.getAttribute("aria-label")]);
@@ -366,8 +363,6 @@
     ranking.hidden = true;
     home.hidden = false;
     renderHome();
-    mascotCycles = 0;
-    homeArt.dataset.motion = motion.matches ? "idle" : "enter";
     byId("home-title").focus({ preventScroll: true });
     refreshRankCountdown();
   }
@@ -2432,16 +2427,6 @@
     profile.close();
   });
   byId("result-mascot").firstElementChild.src = mascot.getAttribute("src");
-  homeArt.addEventListener("click", () => {
-    if (homeArt.dataset.motion !== "idle" || motion.matches) return;
-    homeArt.dataset.motion = Math.random() < .5 ? "wave" : "smile";
-  });
-  mascotRig.addEventListener("animationend", (event) => {
-    const pose = homeArt.dataset.motion;
-    if (event.target !== mascotRig || event.animationName !== `mascot-${pose}`) return;
-    homeArt.dataset.motion = pose === "idle" ? (mascotCycles++ % 2 === 0 ? "wave" : "smile") : "idle";
-  });
-  motion.addEventListener("change", () => { homeArt.dataset.motion = "idle"; });
   byId("profile-close").addEventListener("click", () => profile.close());
   byId("ad-close").addEventListener("click", () => adDialog.close());
   adDialog.addEventListener("close", () => clearTimeout(adTimer));
