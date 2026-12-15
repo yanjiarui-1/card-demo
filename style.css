@@ -65,8 +65,8 @@ body:has(.home:not([hidden])) {
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(5px, 1.5dvh, 16px);
   min-height: 0; padding-block: clamp(5px, 5dvh, 60px) clamp(10px, 6dvh, 68px); text-align: center;
 }
-.home-stage h1 { font-size: clamp(2.35rem, min(8.9dvh, 17.15vw), 5.1rem); font-weight: 860; letter-spacing: -.08em; line-height: .98; }
-.home-stage h1 span { color: #78519c; }
+.home-stage h1 { width: min(76%, 33dvh, 320px); margin-inline: auto; }
+.home-stage h1 svg { display: block; width: 100%; height: auto; }
 .home-stage h1:focus, .stage-info h2:focus { outline: none; }
 .home-scene { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 0; }
 .home-art {

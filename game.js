@@ -1840,10 +1840,28 @@
     settleAfterMove(animateMove(positions, { action: { kind: "undo" }, refill: [], thawed: [], revealed: [] }));
   }
 
+  // Give each rival a consistent identity even when their position changes.
+  const rivalFrames = ["sprout", "moon", "honey", "bloom", "mint", "frost", "sky",
+    "berry", "bunny", "tide", "peach", "lilac", "rose", "aurora", "mint", "sky", "bloom", "peach", "honey"];
+
+  function refreshPlayerIdentity() {
+    updateHomeAvatar();
+    for (const portrait of ranking.querySelectorAll('[aria-current="true"] .rank-avatar, #rank-current .rank-avatar')) {
+      drawAvatar(portrait, avatar, avatarFrame);
+    }
+    for (const name of ranking.querySelectorAll('[aria-current="true"] .rank-name')) {
+      name.textContent = rankName({ index: 0, name: "你" });
+    }
+    const pinned = ranking.querySelector(".rank-nickname");
+    if (pinned) pinned.textContent = nickname || t("你");
+  }
+
   function rankAvatar(entry) {
     const portrait = document.createElement("span");
     portrait.className = "rank-avatar";
-    drawAvatar(portrait, entry.index === 0 ? avatar : animalAvatars[entry.index % animalAvatars.length], entry.index === 0 ? avatarFrame : null);
+    if (entry.index === 0) drawAvatar(portrait, avatar, avatarFrame);
+    else drawAvatar(portrait, animalAvatars[entry.index % animalAvatars.length],
+      rivalFrames[(entry.index - 1) % rivalFrames.length]);
     return portrait;
   }
 
@@ -2530,7 +2548,7 @@
     avatarFrame = profileDraft.frame;
     nickname = normalizeNickname(profileNameInput.value);
     saveSettings();
-    updateHomeAvatar();
+    refreshPlayerIdentity();
     profile.close();
   });
   byId("result-mascot").firstElementChild.src = mascot.getAttribute("src");
@@ -2575,6 +2593,17 @@
   }
   window.addEventListener("storage", (event) => {
     if (event.key === resetKey && event.newValue) { window.location.reload(); return; }
+    if (event.key === storageKey && event.newValue) {
+      const prefs = readSaved(storageKey);
+      if (!prefs) return;
+      const frame = prefs.avatarFrame;
+      const champion = readSaved(runKey)?.championFrame;
+      avatarFrame = frameAvailable(frame, rankStore.progress().cleared, champion) ? frame : "lilac";
+      avatar = Number.isInteger(prefs.avatar) && avatarChoices[prefs.avatar] ? prefs.avatar : 0;
+      nickname = normalizeNickname(prefs.nickname);
+      refreshPlayerIdentity();
+      if (profile.open) updateProfileName();
+    }
     if (event.key === dailyKey && !home.hidden) renderHome();
     if (event.key !== runKey) return;
     if (rankVisible() && ranking.dataset.ended === "true") renderRankPrize(rankStore.snapshot());
