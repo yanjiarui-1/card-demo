@@ -12,10 +12,26 @@
     variants: Object.fromEntries([...colors].map(color =>
       [color, Array.from({ length: 6 }, (_, i) => color + (i + 1))])),
   };
+  function collection(id, name, labels, shorter) {
+    const items = labels.split(" ");
+    const variants = Object.fromEntries([...colors].map(c =>
+      [c, theme.variants[c].slice(0, shorter.includes(c) ? 5 : 6)]));
+    return {id, name, items, variants};
+  }
+  const collections = [
+    theme,
+    collection("snowday", "冰雪世界", "圣诞老人 雪人 圣诞树 花环 毛线帽 手套 雪橇 滑雪板 冰刀鞋 雪地靴 雪花 南瓜头 礼盒 圣诞袜 铃铛 热可可", "i"),
+    collection("woodland", "森林奇遇", "狼 狐狸 兔子 松鼠 蘑菇 花 树 树叶 猫头鹰 啄木鸟 橡果 松果 熊 刺猬 鹿 蝴蝶", "ps"),
+  ];
+  function themeFor(day, version, preview = null) {
+    if (version === 1) return legacyTheme;
+    return version < 4 ? theme : collections[preview ?? day % collections.length];
+  }
   function dateKey(date = new Date()) {
     return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
   }
-  function generate(seed, legacy = false) {
+  function generate(seed, legacy = false, version = 4) {
+    const deckTheme = themeFor(Math.max(0, seeds.indexOf(seed)), version);
     const delayed = seed % 2 === 0;
     function shuffle(cards) {
       for (let i = cards.length - 1; i > 0; i--) {
@@ -53,8 +69,17 @@
         return pile;
       });
       shuffle(piles);
+      // Keep the opening and tray waves intact. Trim late copies with their targets.
+      for (const color of colors) {
+        const capacity = deckTheme.variants[color].length;
+        if (capacity === 6) continue;
+        const tray = piles.find(p => p.includes(color + "6"));
+        tray[tray.indexOf(color + "6")] = color + capacity;
+        const deepest = piles.reduce((a,b) => a.lastIndexOf(color) >= b.lastIndexOf(color) ? a : b);
+        deepest.splice(deepest.lastIndexOf(color), 1);
+      }
       return {
-        name: theme.name, rows: 6, slots: 2, budget: 100, difficulty: "Super Hard", colors,
+        name: deckTheme.name, rows: 6, slots: 2, budget: 100, difficulty: "Super Hard", colors,
         grid: piles.map(pile => pile.slice(0, 6).join(" ")),
         reserve: piles.map(pile => pile.slice(6).join(" ")),
       };
@@ -78,14 +103,19 @@
   const oldSeeds = Array.from({length: 31}, (_, i) => i + 1).filter(n => ![5, 9, 11, 14, 19, 25, 26].includes(n));
   const previousSeeds = [1, 14, 5, 26, 13, 62, 17, 65, 23, 78, 41, 38, 53, 80, 55, 84, 61, 102, 63, 124, 67, 66, 73, 126];
   // 15–17 December 2026 occupy slots 18–20 of the original 24-day cycle.
-  const previews = [71, 174, 220];
+  const harborSeeds = previousSeeds.slice();
+  harborSeeds.splice(18, 3, 71, 174, 220);
+  const previews = [71, 604, 632];
   const seeds = previousSeeds.slice();
+  seeds[1] = 714;
+  seeds[11] = 822;
+  seeds[17] = 630;
   seeds.splice(18, previews.length, ...previews);
-  function forDay(day, legacy = false, version = 3) {
-    const rotation = legacy ? oldSeeds : version === 2 ? previousSeeds : seeds;
-    return generate(rotation[day % rotation.length], legacy);
+  function forDay(day, legacy = false, version = 4) {
+    const rotation = legacy ? oldSeeds : version === 2 ? previousSeeds : version === 3 ? harborSeeds : seeds;
+    return generate(rotation[day % rotation.length], legacy, version);
   }
-  const api = { theme, legacyTheme, colors, dateKey, generate, forDay, seeds, previews };
+  const api = { collections, themeFor, theme, legacyTheme, colors, dateKey, generate, forDay, seeds, previews };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CardDaily = api;
 })(globalThis);

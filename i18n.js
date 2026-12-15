@@ -4,8 +4,8 @@
   const english = {
     "每日挑战试玩": "Daily Practice", "试玩完成！": "Practice complete!",
     "可重复试玩，进度和道具独立，不计入今日挑战。": "Replay freely with separate tools. Practice does not count toward today's challenge.",
-    "第 1 关 · 灯塔码头": "1 · Lighthouse Pier", "第 2 关 · 海豚湾": "2 · Dolphin Bay",
-    "第 3 关 · 渔人港": "3 · Fisher Harbor", "试玩第 {0} 关": "Practice {0}",
+    "第 1 关 · 灯塔码头": "1 · Lighthouse Pier", "第 2 关 · 冰雪世界": "2 · Winter World",
+    "第 3 关 · 森林奇遇": "3 · Forest Friends", "试玩第 {0} 关": "Practice {0}",
     "明日刷新": "Back tomorrow",
     "继续旧局": "Resume Old Daily",
     "每日挑战": "Daily Challenge", "继续挑战": "Resume Daily", "今日已完成": "Daily Complete",
@@ -132,6 +132,8 @@
   };
 
   const themes = {
+    snowday: "Winter World|Santa|Snowman|Xmas Tree|Wreath|Beanie|Mittens|Sled|Skis|Skates|Boots|Snowflake|Pumpkin|Gift|Stocking|Bells|Cocoa",
+    woodland: "Forest Friends|Wolf|Fox|Rabbit|Squirrel|Mushroom|Flower|Tree|Leaf|Owl|Woodpecker|Acorn|Pinecone|Bear|Hedgehog|Deer|Butterfly",
     harbor2: "Harbor Hunt|Pirate|Fisher|Fish|Dolphin|Barrel|Bucket|Crab|Lobster|Sailboat|Motorboat|Beacon|Chest|Shell|Coral|Float|Octopus",
     harbor: "Harbor Hunt|Pirate|Fisher|Fish|Dolphin|Barrel|Bucket",
     christmas: "Christmas|Christmas tree|Gift box|Candy cane|Bell|Stocking|Gingerbread",

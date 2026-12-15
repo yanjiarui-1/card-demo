@@ -10,7 +10,7 @@
   const dailyIndex = levels.length;
   let dailyDay, homeDay, dailyVersion, preview = null;
   const isDaily = () => stage === dailyIndex;
-  const themeAt = index => index === dailyIndex ? (dailyVersion === 1 ? daily.legacyTheme : daily.theme) : themes[index];
+  const themeAt = index => index === dailyIndex ? daily.themeFor(dailyDay, dailyVersion, preview) : themes[index];
   const localizedTheme = index => window.CardText.themeFor(language, themeAt(index));
   function currentLevel() {
     if (!isDaily()) return levels[stage];
@@ -306,13 +306,16 @@
     homeDay = daily.dateKey();
     const record = readSaved(dailyKey);
     const today = record?.day === homeDay ? record : null;
+    const iconTheme = daily.themeFor(homeDay, today?.version ?? (today ? 1 : 4));
+    const icon = iconTheme.id === "snowday" ? "b1" : iconTheme.id === "woodland" ? "d1" : null;
+    byId("daily").querySelector("img").src = icon ? themeImage(iconTheme.id, icon) : themeImage("harbor", "d1");
     byId("daily").disabled = !!today?.done;
     byId("daily-label").textContent = t(today?.done ? "今日已完成" : today ? today.version >= 2 ? "继续挑战" : "继续旧局" : "每日挑战");
     byId("daily-date").textContent = today?.done ? t("明日刷新") : new Date().toLocaleDateString(language === "en" ? "en-US" : "zh-CN", { month: "short", day: "numeric" });
   }
 
   function themeImage(theme, art) {
-    return window.CardThemeAssets?.[theme]?.[art] ?? `themes/${theme}/${art}.webp?v=${theme === "harbor2" ? "harbor-r3" : "optical-r1"}`;
+    return window.CardThemeAssets?.[theme]?.[art] ?? `themes/${theme}/${art}.webp?v=${theme === "harbor2" ? "harbor-r3" : ["snowday", "woodland"].includes(theme) ? "seasons-r1" : "optical-r1"}`;
   }
 
   function drawAvatar(portrait, index, frame) {
@@ -796,7 +799,7 @@
       const record = readSaved(dailyKey);
       if (practice === null && record?.day === dailyDay && record.done) return showHome();
       // Finish an existing pre-upgrade deal with its original art and card IDs.
-      dailyVersion = practice === null && !retry && record?.day === dailyDay ? record.version ?? 1 : 3;
+      dailyVersion = practice === null && !retry && record?.day === dailyDay ? record.version ?? 1 : 4;
     } else if (!levels[index] || (!isTest && index !== rankStore.progress().cleared)) return;
     if (picker.open) picker.close();
     if (!play.hidden && !isTest && !testing && stage === index && !retry) return;
