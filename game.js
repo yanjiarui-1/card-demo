@@ -1553,6 +1553,7 @@
       setFeedback(t("这个位置放不下"), "warn");
       return;
     }
+    if (!testing && !isDaily()) rankStore.activity();
     const previous = spritePositions();
     const sourceEl = cellElements.get(keyFor(from)).element;
     const destination = cellElements.get(keyFor(to)).element;
@@ -1791,10 +1792,18 @@
     }));
   }
 
+  let displayedScores;
+  const scoreKey = board => [board.nextMultiplier, ...board.entries.map(e => e.index + "/" + e.score)].join(",");
   function renderRankScore(snapshot) {
+    displayedScores = scoreKey(snapshot);
+    byId("rank-goal").textContent = t("本期达到 {0} 分并排在第一，就能保住冠军直到结算。", snapshot.goal);
     const self = snapshot.entries[snapshot.rank - 1];
     const label = document.createElement("span");
-    label.textContent = t("我的名次 · 第 {0} 名", snapshot.rank);
+    const gap = snapshot.entries[0].score - snapshot.playerPoints;
+    label.textContent = snapshot.ended ? t("我的名次 · 第 {0} 名", snapshot.rank) :
+      snapshot.locked ? t("第 1 名 · 已保冠") :
+      gap ? t("第 {0} 名 · 差 {1} 分登顶", snapshot.rank, gap) :
+      t("第 1 名 · 再得 {0} 分保冠", snapshot.goal - snapshot.playerPoints);
     byId("rank-current").replaceChildren(rankAvatar(self), label, rankPoints(snapshot.playerPoints));
   }
 
@@ -2082,6 +2091,16 @@
     } else if (!byId("rank-home").disabled && (timing.endsAt !== displayedRankEnd ||
         (timing.ended && ranking.dataset.ended !== "true"))) {
       openRanking(null, ranking.dataset.settlement === "true");
+    } else if (!timing.ended && !byId("rank-home").disabled && !rankRules.open && rankGiftPreview.hidden) {
+      const board = rankStore.snapshot(timing.observed);
+      if (scoreKey(board) === displayedScores) return;
+      const list = byId("rank-list");
+      const scroll = list.scrollTop;
+      renderRankScore(board);
+      renderRankMultiplier(board.nextMultiplier, true);
+      renderPodium(board);
+      renderRankRows(list, board);
+      list.scrollTop = scroll;
     }
   }
 

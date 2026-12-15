@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="plush-only-r1">
+  <meta name="card-demo-build" content="rank-r2">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Card Demo 是一款原创的卡牌归类解谜。">
   <title>Card Demo</title>
-  <link rel="stylesheet" href="style.css?v=plush-only-r1">
-  <script defer src="rules.js?v=plush-only-r1"></script>
-  <script defer src="levels.js?v=plush-only-r1"></script>
+  <link rel="stylesheet" href="style.css?v=rank-r2">
+  <script defer src="rules.js?v=rank-r2"></script>
+  <script defer src="levels.js?v=rank-r2"></script>
   <script defer src="themes.js?v=optical-r1"></script>
-  <script defer src="ranking.js"></script>
-  <script defer src="i18n.js?v=plush-only-r1"></script>
-  <script defer src="daily.js?v=plush-only-r1"></script>
+  <script defer src="ranking.js?v=rank-r2"></script>
+  <script defer src="i18n.js?v=rank-r2"></script>
+  <script defer src="daily.js?v=rank-r2"></script>
   <script defer src="three.min.js?v=160"></script>
-  <script defer src="companion.js?v=plush-only-r1"></script>
-  <script defer src="game.js?v=plush-only-r1"></script>
+  <script defer src="companion.js?v=rank-r2"></script>
+  <script defer src="game.js?v=rank-r2"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -355,6 +355,7 @@
     <ol class="rank-guide">
       <li><span class="rank-guide-icon" aria-hidden="true">×</span><div><strong data-i18n>连胜倍率</strong><p data-i18n>正式关卡首次通关时，剩余胡萝卜乘以本关倍率，计入榜单积分。连胜倍率从 ×1 升到 ×5，失败后回到 ×1。测试关卡独立结算。</p></div></li>
       <li><span class="rank-guide-icon" aria-hidden="true">↑</span><div><strong data-i18n>按本期积分排名</strong><p data-i18n>你和 19 名本机虚拟对手同榜，积分越多排名越高。同分时，你排在同分对手前面。</p></div></li>
+      <li><span class="rank-guide-icon" aria-hidden="true">↗</span><div><strong data-i18n>追分与保冠</strong><p data-i18n>对手会自然涨分，离线时也会继续。连胜得分越高，追分越快。首次登顶后，持续闯关的前 3 次得分受保护。</p><p id="rank-goal"></p></div></li>
       <li><span class="rank-guide-icon" aria-hidden="true">◷</span><div><strong data-i18n>24 小时一期</strong><p data-i18n>开榜后倒计时 24 小时，到期锁定名次。查看结算后开启新一期，榜单积分和倍率重新计算。</p></div></li>
       <li><span class="rank-guide-icon" aria-hidden="true">★</span><div><strong data-i18n>前三名礼盒</strong><p data-i18n>有积分且本期最终进入前三，即可领取道具；冠军还会解锁专属头像框。点礼盒可查看奖励。</p></div></li>
     </ol>
