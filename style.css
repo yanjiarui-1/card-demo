@@ -1235,3 +1235,19 @@ body:has(.play[data-tier="super"]:not([hidden])) { background: linear-gradient(#
 @keyframes popCount {0%,14%{opacity:0}17%{transform:scale(3)}24%{opacity:1;transform:scale(.95)}41%,100%{transform:none}}
 @keyframes rescue {0%,100%{opacity:0;transform:translateY(8px)}12%,84%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#resume::before,#resume span::before,#resume span::after,.rally-card,.rally-card img,#praise,#praise img,#praise b {animation:none!important}}
+
+.rank-nickname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame-group { grid-column: 1/-1; text-align: start; font-size: .8rem; color: #69487c; padding: 3px 5px; }
+#avatar-frames .profile-choice { align-content: center; gap: 2px; line-height: 1.16; padding: 4px 2px; }
+#avatar-frames .profile-choice:disabled { opacity: 1; cursor: default; background: #f5ecf7; color: #694d74; }
+#avatar-frames small { font-size: clamp(9px, 2.9vw, 11px); color: #78532c; background: #ffebc7; padding: 2px 5px; border-radius: 9px; }
+.avatar-portrait.ornate { background: transparent; box-shadow: none; }
+.ornate .avatar-art { position: absolute; inset: 6%; width: 88%; height: 88%; border-radius: 27%; }
+.frame-art { position: absolute; width: 116%; height: 116%; inset: -8%; pointer-events: none; filter: drop-shadow(0 1px 1px #63315838); }
+#avatar-frames .ornate { width: min(84%, 60px, 9dvh); margin: 5px auto; }
+#avatar-frames .profile-choice:disabled .avatar-art { background: #e9ddec; }
+#avatar-frames .profile-choice:disabled .avatar-art::after {
+  content: ""; width: 46%; height: 52%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M7 17V11a9 9 0 0 1 18 0v6' stroke='%23886992' stroke-width='4' fill='none'/%3E%3Crect x='1' y='13' width='30' height='22' rx='6' fill='%23886992'/%3E%3Ccircle cx='16' cy='22' r='4' fill='%23fff7eb'/%3E%3Cpath d='M16 23v5' stroke='%23fff7eb' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#avatar-frames .profile-choice:disabled .avatar-art img { display: none; }

@@ -98,8 +98,70 @@
   const avatarOrder = [...animalAvatars, 1, 2, 3];
   const frameChoices = new Map([
     ["lilac", "丁香"], ["mint", "薄荷"], ["peach", "蜜桃"],
-    ["sky", "晴空"], ["honey", "蜂蜜"], ["berry", "莓果"], ["champion", "冠军头像框"],
+    ["sky", "晴空"], ["honey", "蜂蜜"], ["berry", "莓果"],
   ]);
+  // Only permanent campaign clears count. Replays and daily practice never award frames.
+  const specialFrames = new Map([
+    ["sprout",   ["春芽", 5, "#a5e894", "#36866c"]],
+    ["bloom",    ["桃花", 10, "#ffadc9", "#ba5081"]],
+    ["bunny",    ["绒耳", 20, "#edb6f3", "#9858ae"]],
+    ["tide",     ["海星", 30, "#7af5ef", "#3973c9"]],
+    ["moon",     ["月夜", 45, "#b9aeff", "#5545b3"]],
+    ["frost",    ["冰羽", 60, "#aefaff", "#468ddd"]],
+    ["rose",     ["蔷薇", 80, "#ffaaa9", "#bd3257"]],
+    ["aurora",   ["极光", 100, "#79ffe9", "#8e46dc"]],
+    ["champion", ["冠军头像框", null, "#ffe683", "#c87524"]],
+  ]);
+  for (const [id,[name]] of specialFrames) frameChoices.set(id,name);
+
+  function frameAvailable(id, cleared, champion) {
+    if (id === "champion") return !!champion;
+    return frameChoices.has(id) && cleared >= (specialFrames.get(id)?.[1] ?? 0);
+  }
+
+  // A separate SVG per design keeps gradients local and scales down to the leaderboard.
+  const frameImages = new Map();
+  function frameImage(id) {
+    if (frameImages.has(id)) return frameImages.get(id);
+    const [,level,light,dark] = specialFrames.get(id);
+    const pair = part => part + '<g transform="translate(120 0) scale(-1 1)">' + part + '</g>';
+    const put = (part,x,y,size=1) => `<g transform="translate(${x} ${y}) scale(${size})">${part}</g>`;
+    const ring = (width,color) => `<rect x="14" y="14" width="92" height="92" rx="24" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+    const gold = 'url(#gold)', silk = 'url(#silk)';
+    const leaf = '<path d="M25 102Q4 102 3 80Q21 81 25 102M24 102Q9 91 14 69Q30 80 24 102" fill="url(#silk)"/><path d="M12 91L24 102L20 82" fill="none" stroke="#fff9"/>';
+    const wing = '<path d="M20 101Q-2 81 2 65Q18 69 25 93M23 102Q2 98 1 82Q16 83 26 97M25 103Q12 109 5 97L23 96" fill="url(#silk)" stroke="#fff9dd" stroke-width="2"/>';
+    const ear = '<g transform="rotate(-29 23 17)"><ellipse cx="23" cy="17" rx="10" ry="17" fill="url(#silk)"/><ellipse cx="23" cy="16" rx="5" ry="11" fill="#ffdde6" stroke="none"/></g>';
+    const star = '<path d="M0-12L4-4L12-3L6 3L7 11L0 7L-7 11L-6 3L-12-3L-4-4Z" fill="url(#gold)" stroke="#bc7634" stroke-linejoin="round"/>';
+    const gem = '<path d="M-11-2L-5-10H5L11-2L0 11Z" fill="url(#silk)" stroke="#ffdb76" stroke-width="3"/><path d="M-8-2L-4-8H3L0-2Z" fill="white" stroke="none"/>';
+    const flower = '<g fill="#fff6df">'+[0,72,144,216,288].map(a=>`<ellipse cy="-6" rx="5" ry="6" transform="rotate(${a})"/>`).join("")+'</g><circle r="5" fill="url(#gold)"/>';
+    const crown = '<path d="M43 5L53 11L60 1L67 11L77 5L73 21Q60 18 47 21Z" fill="url(#gold)" stroke="#be7629" stroke-width="2"/>'+put(gem,60,12,.56);
+    const bow = pair('<path d="M59 106Q32 82 33 109Q33 124 59 110Z" fill="url(#silk)"/><path d="M40 104L54 108L40 111" fill="#fff8" stroke="none"/>')+put(gem,60,107);
+    const moon = '<path d="M61 1A12 12 0 1 0 73 15Q56 18 61 1Z" fill="url(#gold)" stroke="#bb7d37"/>';
+    const crystal = '<path d="M0-16L8 0L0 14L-8 0Z" fill="url(#silk)" stroke="#fffbeb" stroke-width="2"/><path d="M0-14V10L-6 0Z" fill="#fffa" stroke="none"/>';
+    const trim = level>=30 || id==="champion";
+    const sides = id==="sprout" || id==="rose" || id==="champion" ? leaf :
+      id==="bunny" ? ear : level>=60 ? wing : "";
+    const top = id==="moon" ? moon+put(star,70,7,.44) :
+      id==="frost" ? put(crystal,60,16)+pair(put(crystal,49,14,.56)) :
+      level>=80 || id==="champion" ? crown : id==="bloom" ? put(flower,60,14) : "";
+    const corners = id==="bloom" || id==="rose" ? flower : id==="frost" ? crystal : star;
+    const bottom = ["bunny","rose","aurora"].includes(id) ? bow :
+      id==="sprout" ? put(flower,60,105) : id==="champion" ? put(star,60,105,1.14) : "";
+    const art = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <defs><linearGradient id="silk" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".24" stop-color="${light}"/><stop offset=".84" stop-color="${dark}"/><stop offset="1" stop-color="${light}"/></linearGradient>
+      <linearGradient id="gold" x2=".25" y2="1"><stop stop-color="#fffed3"/><stop offset=".45" stop-color="#ffcf54"/><stop offset=".72" stop-color="#e9922b"/><stop offset="1" stop-color="#fff0a9"/></linearGradient></defs>
+      <g stroke="${dark}" stroke-width="1.6" stroke-linejoin="round">
+      ${pair(sides===ear ? ear : "")}${ring(11,dark)}${ring(9,trim?gold:"#fff6e5")}${ring(6,silk)}
+      ${pair(sides===ear ? "" : sides)}${top}
+      ${trim ? pair(put(star,20,27,.53)+put(star,12,44,.3)) : ""}
+      ${id==="tide" ? pair('<g fill="#f0ffff" stroke="#699ddc"><circle cx="10" cy="83" r="6"/><circle cx="17" cy="71" r="4"/><circle cx="12" cy="62" r="2"/></g>') : ""}
+      ${id==="sprout" || id==="bunny" ? "" : pair(put(corners,21,99,.9))}
+      ${bottom}</g></svg>`;
+    const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(art);
+    frameImages.set(id,src);
+    return src;
+  }
+
   const normalizeNickname = (name) => typeof name === "string" ? name.trim().slice(0, profileNameInput.maxLength).trimEnd() : "";
   const saved = loadPreferences();
   let stage = -1;
@@ -113,7 +175,7 @@
   let language = saved.language === "en" ? "en" : "zh-CN";
   const t = (phrase, ...values) => window.CardText.translate(language, phrase, values);
   let avatar = Number.isInteger(saved.avatar) && avatarChoices[saved.avatar] ? saved.avatar : 0;
-  let avatarFrame = frameChoices.has(saved.avatarFrame) && (saved.avatarFrame !== "champion" || formalRun?.championFrame)
+  let avatarFrame = frameAvailable(saved.avatarFrame, rankStore.progress().cleared, formalRun?.championFrame)
     ? saved.avatarFrame : "lilac";
   let nickname = normalizeNickname(saved.nickname);
   let profileDraft;
@@ -417,6 +479,15 @@
     portrait.setAttribute("aria-hidden", "true");
     if (frame) portrait.dataset.frame = frame;
     portrait.replaceChildren(face);
+    portrait.classList.toggle("ornate", specialFrames.has(frame));
+    if (specialFrames.has(frame)) {
+      const rim = document.createElement("img");
+      rim.className = "frame-art";
+      rim.alt = "";
+      rim.draggable = false;
+      rim.src = frameImage(frame);
+      portrait.append(rim);
+    }
   }
 
   function updateHomeAvatar() {
@@ -455,9 +526,29 @@
     const grid = byId("avatar-frames");
     grid.hidden = !frames;
     if (!frames) return;
-    const choices = [...frameChoices].filter(([frame]) => frame !== "champion" || (readSaved(runKey) ?? formalRun)?.championFrame);
-    grid.replaceChildren(...choices.map(([frame, name]) =>
-      profileChoice(name, profileDraft.avatar, frame, frame === profileDraft.frame, () => { profileDraft.frame = frame; })));
+    const cleared = rankStore.progress().cleared;
+    const champion = (readSaved(runKey) ?? formalRun)?.championFrame;
+    grid.replaceChildren();
+    for (const [frame,name] of frameChoices) {
+      if (frame === "lilac" || frame === "sprout") {
+        const heading = document.createElement("strong");
+        heading.className = "frame-group";
+        heading.textContent = t(frame === "lilac" ? "基础款" : "成就款");
+        grid.append(heading);
+      }
+      const button = profileChoice(name, profileDraft.avatar, frame, frame === profileDraft.frame,
+        () => { profileDraft.frame = frame; });
+      if (!frameAvailable(frame, cleared, champion)) {
+        button.disabled = true;
+        const hint = document.createElement("small");
+        hint.textContent = frame === "champion" ? t("榜单夺冠") : t("通关{0}关", specialFrames.get(frame)[1]);
+        button.append(hint);
+      }
+      grid.append(button);
+    }
+    grid.scrollTop = 0;
+    const chosen = grid.querySelector('[aria-pressed="true"]');
+    if (chosen && specialFrames.has(profileDraft.frame)) chosen.scrollIntoView({block:"nearest"});
   }
 
   function openProfile() {
@@ -1799,11 +1890,8 @@
     byId("rank-goal").textContent = t("本期达到 {0} 分并排在第一，就能保住冠军直到结算。", snapshot.goal);
     const self = snapshot.entries[snapshot.rank - 1];
     const label = document.createElement("span");
-    const gap = snapshot.entries[0].score - snapshot.playerPoints;
-    label.textContent = snapshot.ended ? t("我的名次 · 第 {0} 名", snapshot.rank) :
-      snapshot.locked ? t("第 1 名 · 已保冠") :
-      gap ? t("第 {0} 名 · 差 {1} 分登顶", snapshot.rank, gap) :
-      t("第 1 名 · 再得 {0} 分保冠", snapshot.goal - snapshot.playerPoints);
+    label.className = "rank-nickname";
+    label.textContent = nickname || t("你");
     byId("rank-current").replaceChildren(rankAvatar(self), label, rankPoints(snapshot.playerPoints));
   }
 
