@@ -582,8 +582,7 @@
     const finished = cleared === levels.length;
     renderHomeStreak(finished);
     byId("resume").disabled = finished;
-    byId("resume").textContent = finished ? t("全部通关") :
-      t(cleared || formalRun?.stage === cleared ? "继续第 {0} 关" : "开始第 {0} 关", cleared + 1);
+    byId("resume").textContent = finished ? t("全部通关") : t("第 {0} 关", cleared + 1);
     const resume = byId("resume");
     const difficulty = levels[cleared]?.difficulty;
     resume.dataset.tier = tier(difficulty);
@@ -605,8 +604,7 @@
     const log = record?.done && Number.isInteger(record.day) && record.day<=homeDay ?
       creditStamp(record.day) : stampLog();
     stampHeader(log);
-    byId("daily-label").textContent = t(log?.last === homeDay ? "今日已完成" :
-      today ? today.version >= 2 ? "继续挑战" : "继续旧局" : "每日挑战");
+    byId("daily-label").textContent = t("每日挑战");
   }
 
   function themeImage(theme, art) {
