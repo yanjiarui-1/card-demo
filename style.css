@@ -1251,3 +1251,73 @@ body:has(.play[data-tier="super"]:not([hidden])) { background: linear-gradient(#
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M7 17V11a9 9 0 0 1 18 0v6' stroke='%23886992' stroke-width='4' fill='none'/%3E%3Crect x='1' y='13' width='30' height='22' rx='6' fill='%23886992'/%3E%3Ccircle cx='16' cy='22' r='4' fill='%23fff7eb'/%3E%3Cpath d='M16 23v5' stroke='%23fff7eb' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 #avatar-frames .profile-choice:disabled .avatar-art img { display: none; }
+
+/* Daily challenge and attendance */
+#open-stamps {
+  position:relative; display:flex; align-items:center; gap:6px; padding:3px 13px 3px 6px;
+  border:1px solid #e5d2c2; border-radius:22px; background:#fffaf2; color:#825033;
+  font-size:14px; font-weight:800; box-shadow:0 3px 0 #ecdaca;
+}
+#open-stamps svg { width:31px; height:31px; }
+#open-stamps[data-done=true] { color:#36785c; background:#f4fff3; border-color:#add0b3; box-shadow:0 3px #c9dfce; }
+#daily-toast { position:fixed; top:29%; left:50%; transform:translateX(-50%); z-index:15;
+  padding:11px 18px; border-radius:16px; background:#48324bee; color:white; text-align:center;
+  width:max-content; max-width:92vw; font-weight:700; font-size:14px; pointer-events:none; }
+.home #daily { position:relative; margin-bottom:11px; background:linear-gradient(#ecfff4,#c6ecdb); }
+#daily small { position:absolute; bottom:-14px; justify-self:center; color:white;
+  background:#367664; border:2px solid #ecfff5; padding:2px 11px; border-radius:16px;
+  font-size:12px; line-height:16px; font-variant-numeric:tabular-nums; letter-spacing:.04em; }
+#daily[data-done=true]::after { content:"✓"; color:#fff; background:#499a72; border-radius:50%; width:26px; height:26px; justify-self:end; }
+.daily-play .rally-card { --shine:#63bfa4; --tint:#307e72; --deep:#255a54; border-color:#ffdf91; }
+.daily-play .rally-card::after {content:"✦";position:absolute;right:4%;top:5%;color:#ffe592;font-size:20px;}
+#attendance {
+  width:min(408px,94vw); padding:clamp(13px,4vw,20px); border-radius:26px; color-scheme:light;
+  background:linear-gradient(#fff1d4,#fffaf1 47%,#fff5ec); color:#58385f; border:2px solid #fffcf8;
+  text-align:center; box-shadow:0 5px #cdab96,0 18px 48px #36224242;
+}
+#attendance .dialog-head { justify-content:center; position:relative; align-items:center; min-height:34px; }
+#stamp-close { position:absolute; right:0; color:#76516b; background:#fffaf4; border-color:#ead4bd; }
+.stamp-hero { display:flex; justify-content:center; align-items:center; gap:13px; margin:5px auto 0; }
+.stamp-hero img { width:clamp(70px,12dvh,109px); filter:drop-shadow(0 4px 5px #9b55292b); }
+.stamp-hero strong { display:block; font-size:clamp(21px,6vw,27px); color:#ae5222; font-weight:900; }
+.stamp-hero span { font-size:13px; font-weight:700; color:#896348; }
+#stamp-message { font-size:13px; font-weight:750; color:#88502d; margin:6px 0 10px; }
+#stamp-week,#stamp-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+#stamp-week { padding:10px 3px; border:1px solid #f3dfbf; background:#fffdf8; border-radius:18px; }
+#stamp-week small,#stamp-days small { display:block; font-size:11px; font-weight:700; color:#86685b; }
+#stamp-week b { display:grid; place-items:center; width:min(9vw,36px); aspect-ratio:1;
+  margin:5px auto 0; background:#eee4db; border-radius:50%; color:#ad8e7a; font-size:20px; }
+#stamp-week img { width:116%; max-width:none; }
+#stamp-week b:has(img){background:#fff2c9}
+#stamp-week .lit b { color:white; background:linear-gradient(#ffbe51,#ed8326); box-shadow:inset 0 -3px #d87420,0 2px 4px #ef943737; }
+@media(prefers-reduced-motion:no-preference){
+  .new-stamp b { animation:stamp-pop .6s both; }
+  @keyframes stamp-pop { 0% {transform:scale(.4) rotate(-20deg)} 55% {transform:scale(1.23)} 100%{transform:none} }
+}
+#stamp-gifts {display:flex;gap:5px;margin:8px 0;}
+#stamp-gifts div {flex:1; display:flex; justify-content:center; align-items:center; gap:2px; border-radius:11px;
+  background:#fae8c7; color:#7d4926; font-size:clamp(10px,2.9vw,12px); font-weight:800; padding:6px 0;}
+#stamp-gifts img {width:clamp(16px,5vw,22px);margin-left:2px;}
+#stamp-gifts .paid {background:#def1da;color:#426341}
+#stamp-repair { color:white; background:#35775c; border-radius:13px; padding:10px 16px; font-size:14px; font-weight:800; }
+.month-bar { display:flex; align-items:center; justify-content:space-between; margin:6px 0; }
+.month-bar button { width:34px; height:32px; background:#f5e7ed; border-radius:11px; color:#744c75; font-size:23px; line-height:1; }
+.month-bar button:disabled {opacity:.35;}
+#stamp-days { row-gap:3px; align-items:center; }
+#stamp-days span { display:grid; place-items:center; margin:auto; width:clamp(24px,3.9dvh,31px); aspect-ratio:1; font-size:13px; border-radius:50%; font-weight:700; }
+#stamp-days span[aria-current] {outline:2px solid #eea54a; outline-offset:0;}
+#stamp-days span[data-stamp] {background:#e69037; color:white;}
+#stamp-days span[data-stamp="2"] {background:#8460a2;}
+#stamp-help { color:#836b65; font-size:12px; margin:10px 0; }
+#attendance .primary { background:#624580; color:#fffaf3; min-height:44px; width:100%; border-radius:16px; box-shadow:0 3px #462958; }
+@media(max-height:690px) {
+  #attendance {padding:10px 12px;}
+  .stamp-hero {margin:0}
+  .stamp-hero img {width:52px}
+  #stamp-week {padding:6px 2px}
+  #stamp-gifts {margin:5px 0}
+  #stamp-message, #stamp-help {margin:4px 0;font-size:11px;line-height:1.35}
+  #stamp-days {row-gap:2px}
+  #stamp-days span {width:22px;font-size:12px}
+  .month-bar {margin:3px 0}
+}

@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="arm-r1">
+  <meta name="card-demo-build" content="stamp-r1">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Bunny Sort · 兔兔分类屋 是一款原创的卡牌归类解谜。">
   <title>Bunny Sort · 兔兔分类屋</title>
-  <link rel="stylesheet" href="style.css?v=arm-r1">
-  <script defer src="rules.js?v=arm-r1"></script>
-  <script defer src="levels.js?v=arm-r1"></script>
+  <link rel="stylesheet" href="style.css?v=stamp-r1">
+  <script defer src="rules.js?v=stamp-r1"></script>
+  <script defer src="levels.js?v=stamp-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
-  <script defer src="ranking.js?v=arm-r1"></script>
-  <script defer src="i18n.js?v=arm-r1"></script>
-  <script defer src="daily.js?v=arm-r1"></script>
+  <script defer src="ranking.js?v=stamp-r1"></script>
+  <script defer src="i18n.js?v=stamp-r1"></script>
+  <script defer src="daily.js?v=stamp-r1"></script>
   <script defer src="three.min.js?v=160"></script>
-  <script defer src="companion.js?v=arm-r1"></script>
-  <script defer src="game.js?v=arm-r1"></script>
+  <script defer src="companion.js?v=stamp-r1"></script>
+  <script defer src="game.js?v=stamp-r1"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -39,10 +39,21 @@
         <span id="home-avatar"></span>
         <span class="avatar-edit-mark" aria-hidden="true">✎</span>
       </button>
+      <button id="open-stamps" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="3" y="6" width="34" height="31" rx="8" fill="#d27943"/>
+          <rect x="3" y="4" width="34" height="30" rx="8" fill="#ffa960"/>
+          <path d="M5 14H35V26Q35 32 29 32H11Q5 32 5 26Z" fill="#fff8de"/>
+          <path d="M12 3V9M28 3V9" stroke="#83516b" stroke-width="4" stroke-linecap="round"/>
+          <path d="M13 23L18 27L27 18" fill="none" stroke="#52a77f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="stamp-label"></span>
+      </button>
       <button id="open-settings" class="tool-button" type="button" aria-label="设置" data-i18n-label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-1 2 3-1 2v3l1 2-2 3-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-3 1-2V9L3 7l2-3 2 1z" transform="translate(0 1)"/></svg>
       </button>
     </header>
+    <div hidden id="daily-toast" role="status"></div>
     <section class="home-stage">
       <h1 id="home-title" tabindex="-1" aria-label="Bunny Sort · 兔兔分类屋">
         <svg viewBox="0 0 362 201" aria-hidden="true" focusable="false">
@@ -97,7 +108,7 @@
       </div>
       <div class="home-actions">
         <button id="resume" class="primary home-primary" type="button"></button>
-        <button id="daily" type="button"><img src="themes/harbor/d1.webp" alt=""><span id="daily-label"></span><small id="daily-date"></small></button>
+        <button id="daily" type="button"><img src="themes/harbor/d1.webp" alt=""><span id="daily-label"></span><small id="daily-date" role="timer"></small></button>
         <button id="home-levels" class="secondary" type="button" hidden data-i18n>测试选关</button>
       </div>
     </section>
@@ -267,6 +278,28 @@
     </div>
   </dialog>
 
+  <dialog id="attendance" aria-labelledby="stamp-title">
+    <header class="dialog-head">
+      <h2 id="stamp-title" data-i18n>每日签到</h2>
+      <button type="button" class="tool-button" id="stamp-close" aria-label="关闭" data-i18n-label>×</button>
+    </header>
+    <div class="stamp-hero">
+      <img src="ui/cheer-yay.png" alt="">
+      <div><strong id="stamp-count"></strong><span id="stamp-best"></span></div>
+    </div>
+    <p id="stamp-message" role="status"></p>
+    <div id="stamp-week"></div>
+    <div id="stamp-gifts"></div>
+    <button id="stamp-repair" type="button" hidden></button>
+    <div class="month-bar">
+      <button type="button" id="month-back" aria-label="上个月" data-i18n-label>‹</button>
+      <strong id="stamp-month"></strong>
+      <button type="button" id="month-next" aria-label="下个月" data-i18n-label>›</button>
+    </div>
+    <div id="stamp-days"></div>
+    <p id="stamp-help" data-i18n>通关每日挑战自动签到。每 7 天一轮，奖励自动存入主线。连签满 2 天后漏签 1 天，可在下一次通关当天补签。</p>
+    <button class="primary" type="button" id="stamp-play"></button>
+  </dialog>
   <dialog id="profile" class="profile" aria-labelledby="profile-title">
     <form id="profile-form" class="profile-form" autocomplete="off">
       <header class="dialog-head profile-head">

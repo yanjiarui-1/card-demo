@@ -315,7 +315,8 @@
       !cards.some(card => card?.cap) ? "先暂存一张，让托盘落下" :
       tips[stage % tips.length];
     banner.querySelector("strong").textContent = t(title);
-    banner.querySelector("span").textContent = t(tip);
+    banner.querySelector("span").textContent = isDaily() && preview===null ?
+      t("{0} · 通关点亮签到",localizedTheme(stage).name) : t(tip);
     banner.querySelector("img").src = portraits[difficulty === "super" ? 3 : difficulty === "hard" ? 2 : 1];
     banner.hidden = false;
     rallyTimer = setTimeout(hideRally, 2500);
@@ -390,6 +391,154 @@
     }
   }
 
+  const attendance = byId("attendance");
+  let monthCursor, toastTimer;
+  function creditStamp(day, repair = false) {
+    const run = readSaved(runKey) ?? formalRun ?? {};
+    const next = daily.stamp(run,day,initialInventory,repair);
+    if (next !== run) {
+      formalRun = next;
+      saveLocal(runKey,next);
+    }
+    return next.attendance;
+  }
+  function stampLog() {
+    return (readSaved(runKey) ?? formalRun)?.attendance;
+  }
+  function dailyClock() {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+    const left = formatRankTime(midnight.getTime(),now.getTime());
+    byId("daily-date").textContent = "◷ " + left;
+    byId("daily-date").setAttribute("aria-label",t("距明日刷新 {0}",left));
+  }
+  function stampHeader(log) {
+    const {count,current} = daily.streakAt(log,homeDay);
+    byId("stamp-label").textContent = count ? t("连签 {0} 天",count) : t("每日签到");
+    byId("open-stamps").dataset.done = current;
+    byId("daily").dataset.done = current;
+    dailyClock();
+  }
+  const dayMs = 86400000;
+  function renderMonth(log, today) {
+    const date = new Date(monthCursor*dayMs);
+    const y = date.getUTCFullYear(), m = date.getUTCMonth();
+    const first = Date.UTC(y,m,1)/dayMs;
+    const end = Date.UTC(y,m+1,1)/dayMs;
+    const text = new Intl.DateTimeFormat(language,{year:"numeric",month:"long",timeZone:"UTC"});
+    byId("stamp-month").textContent = text.format(date);
+    byId("month-next").disabled = end>today;
+    const grid = byId("stamp-days");
+    grid.replaceChildren();
+    const labels = language==="en" ? ["Mo","Tu","We","Th","Fr","Sa","Su"] : [..."一二三四五六日"];
+    for (const day of labels) {
+      const label = document.createElement("small");
+      label.textContent=day;
+      grid.append(label);
+    }
+    for(let d=first;d<end;d++){
+      const cell = document.createElement("span");
+      if(d===first) cell.style.gridColumnStart=(new Date(first*dayMs).getUTCDay()+6)%7+1;
+      if(d===today) cell.setAttribute("aria-current","date");
+      const status = log?.days[d];
+      if(status) {
+        cell.dataset.stamp=status;
+        cell.title=t(status===2?"已补签":"已签到");
+      }
+      cell.textContent=d-first+1;
+      grid.append(cell);
+    }
+  }
+  function renderStamps() {
+    const day = daily.dateKey(), log = stampLog();
+    const {current,count,best,missed,recover,slot} = daily.streakAt(log,day);
+    byId("stamp-count").textContent = t("连签 {0} 天",count);
+    byId("stamp-best").textContent = t("最长连续 {0} 天",best);
+    byId("stamp-message").textContent = recover ? t("已签到。补回昨天，可恢复为连续 {0} 天。",log.previous+2) :
+      current && log.gift ? t("签到成功！主线已收到撤回 ×{0}、吸铁石 ×{1}",log.gift.undo,log.gift.magnet) :
+      current && log.interrupted ? t("上次连签已中断，今天重新点亮第 1 天。") :
+      current ? t("今日已签到，明天再来吧！") :
+      missed===1 && log.count>=2 ? t("昨天漏签了，今天通关后可以补签。") :
+      missed ? t("已中断，今天通关后从第 1 天重新开始。") : t("通关今日挑战，点亮今天的签到！");
+    const week = byId("stamp-week");
+    week.replaceChildren();
+    for(let i=1;i<=7;i++) {
+      const cell=document.createElement("div");
+      const mark=document.createElement("b");
+      const label=document.createElement("small");
+      label.textContent=t("第{0}天",i);
+      if(i<=slot) {
+        cell.className="lit";
+        mark.textContent="✓";
+      } else if (daily.chest(i)) {
+        const img=document.createElement("img");
+        img.src=themeImage("christmas",i===4?"b-1":"b"); img.alt=t("礼盒");
+        mark.append(img);
+      } else mark.textContent="·";
+      if(i===slot && current) cell.classList.add("new-stamp");
+      cell.append(label,mark);week.append(cell);
+    }
+    const rewards=byId("stamp-gifts");
+    rewards.replaceChildren();
+    for(const i of [4,7]) {
+      const item=document.createElement("div");
+      item.classList.toggle("paid",i<=slot);
+      item.append(t("第{0}天",i));
+      for(const [type,amount] of Object.entries(daily.chest(i))){
+        const icon=byId("prop-"+type).querySelector("img").cloneNode();
+        icon.alt=t(toolNames[type]);item.append(icon,"×"+amount);
+      }
+      if(i<=slot) item.append(" ✓");
+      rewards.append(item);
+    }
+    byId("stamp-repair").hidden=!recover;
+    byId("stamp-repair").textContent=t("▶ 模拟广告补签");
+    byId("stamp-play").textContent=t(current ? "返回首页" : "去挑战");
+    renderMonth(log,day);
+  }
+  function openStamps(celebrate=false) {
+    monthCursor=daily.dateKey();
+    renderStamps();
+    if (!attendance.open) attendance.showModal();
+    attendance.scrollTop=0;
+    if (celebrate && effectsEnabled()) {
+      runEffect(attendance.querySelector(".stamp-hero img"), [
+        {transform:"translateY(8px) scale(.7)"},{transform:"translateY(-5px) scale(1.08) rotate(-6deg)",offset:.62},
+        {transform:"none"}],{duration:560,easing:circOut});
+    }
+  }
+  function enterDaily() {
+    renderHome();
+    if (daily.streakAt(stampLog(),homeDay).current) {
+      const toast=byId("daily-toast");
+      toast.textContent=t("今日挑战已完成，明天再来吧！");
+      toast.hidden=false;
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>toast.hidden=true,2100);
+      return;
+    }
+    loadLevel(dailyIndex);
+  }
+  byId("open-stamps").onclick=()=>openStamps();
+  byId("stamp-close").onclick=()=>attendance.close();
+  byId("stamp-play").onclick=()=>{
+    attendance.close();
+    if (!daily.streakAt(stampLog(),daily.dateKey()).current) enterDaily();
+  };
+  for(const [id,offset] of [["month-back",-1],["month-next",1]]) byId(id).onclick=()=>{
+    const date=new Date(monthCursor*dayMs);
+    monthCursor=Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+offset,1)/dayMs;
+    renderMonth(stampLog(),daily.dateKey());
+  };
+  byId("stamp-repair").onclick=()=>{
+    const day=daily.dateKey();
+    openRewardAd(t("补签昨天"),t("补回漏签的 1 天，延续之前的连续签到。"),()=>{
+      if (day===daily.dateKey()) creditStamp(day,true);
+      renderHome();
+      openStamps();
+    });
+  };
+
   function syncInventory() {
     if (testing || isDaily()) return;
     const latest = readSaved(runKey)?.inventory;
@@ -401,7 +550,9 @@
       if (preview !== null || dailyDay !== daily.dateKey()) return;
       const previous = readSaved(dailyKey);
       if (previous?.day === dailyDay && previous.done) return;
-      saveLocal(dailyKey, { version: dailyVersion, day: dailyDay, state, stars, inventory, undoHistory, done: state.collected === state.goal });
+      const done = state.collected === state.goal;
+      saveLocal(dailyKey, { version: dailyVersion, day: dailyDay, state, stars, inventory, undoHistory, done });
+      if (done) creditStamp(dailyDay);
       return;
     }
     if (testing || stage !== rankStore.progress().cleared) return;
@@ -452,9 +603,12 @@
     const iconTheme = daily.themeFor(homeDay, today?.version ?? (today ? 1 : 4));
     const icon = iconTheme.id === "snowday" ? "b1" : iconTheme.id === "woodland" ? "d1" : null;
     byId("daily").querySelector("img").src = icon ? themeImage(iconTheme.id, icon) : themeImage("harbor", "d1");
-    byId("daily").disabled = !!today?.done;
-    byId("daily-label").textContent = t(today?.done ? "今日已完成" : today ? today.version >= 2 ? "继续挑战" : "继续旧局" : "每日挑战");
-    byId("daily-date").textContent = today?.done ? t("明日刷新") : new Date().toLocaleDateString(language === "en" ? "en-US" : "zh-CN", { month: "short", day: "numeric" });
+    // Import a completed legacy daily or recover after interruption between writes.
+    const log = record?.done && Number.isInteger(record.day) && record.day<=homeDay ?
+      creditStamp(record.day) : stampLog();
+    stampHeader(log);
+    byId("daily-label").textContent = t(log?.last === homeDay ? "今日已完成" :
+      today ? today.version >= 2 ? "继续挑战" : "继续旧局" : "每日挑战");
   }
 
   function themeImage(theme, art) {
@@ -1045,7 +1199,7 @@
     if (status !== "active") showResult(status);
     if (status !== "active") return;
     if (!dragLesson) {
-      if (!undoHistory.length && state.steps === currentLevel().budget) showRally();
+      if (isDaily() || (!undoHistory.length && state.steps === currentLevel().budget)) showRally();
       return;
     }
     const current = round;
@@ -1773,7 +1927,10 @@
     setTimeout(() => {
       if (round !== current || !result.open) return;
       result.close();
-      if (winReward?.accepted) openRanking(winReward);
+      if (isDaily() && preview===null && dailyDay===daily.dateKey()) {
+        openStamps(true);
+        showHome();
+      } else if (winReward?.accepted) openRanking(winReward);
       else showHome();
     }, duration);
   }
@@ -2193,6 +2350,7 @@
     const timing = rankStore.timing();
     renderRankCountdown(timing);
     if (!rankVisible()) {
+      if (attendance.open || adDialog.open) return;
       if (timing.ended && timing.endsAt !== dismissedRankEnd && !profile.open && !settings.open && !picker.open) openRanking();
     } else if (!byId("rank-home").disabled && (timing.endsAt !== displayedRankEnd ||
         (timing.ended && ranking.dataset.ended !== "true"))) {
@@ -2422,7 +2580,7 @@
     renderSelection();
     setFeedback("");
   });
-  byId("daily").addEventListener("click", () => loadLevel(dailyIndex));
+  byId("daily").addEventListener("click", enterDaily);
   byId("resume").addEventListener("click", () => loadLevel(rankStore.progress().cleared));
   byId("back-home").addEventListener("click", () => { if (!busy) showHome(); });
   byId("home-levels").addEventListener("click", openPicker);
@@ -2604,7 +2762,10 @@
       refreshPlayerIdentity();
       if (profile.open) updateProfileName();
     }
-    if (event.key === dailyKey && !home.hidden) renderHome();
+    if ((event.key === dailyKey || event.key===runKey) && !home.hidden) {
+      renderHome();
+      if (attendance.open) renderStamps();
+    }
     if (event.key !== runKey) return;
     if (rankVisible() && ranking.dataset.ended === "true") renderRankPrize(rankStore.snapshot());
     if (!testing && !play.hidden) {
@@ -2614,8 +2775,28 @@
   });
   refreshLanguage();
   showHome();
+  function refreshDay() {
+    const day = daily.dateKey();
+    if (homeDay !== day && !home.hidden) byId("daily-toast").hidden=true;
+    if (!play.hidden && isDaily() && preview===null && day!==dailyDay && !busy && !result.open) {
+      if (settings.open) settings.close();
+      if (adDialog.open) adDialog.close();
+      showHome();
+      const toast=byId("daily-toast");
+      toast.textContent=t("新一天的挑战已刷新");
+      toast.hidden=false;
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>toast.hidden=true,2300);
+    }
+    if (home.hidden) return;
+    if (homeDay !== day) {
+      renderHome();
+      if (attendance.open) openStamps();
+    } else dailyClock();
+  }
+  document.addEventListener("visibilitychange",()=>{if (!document.hidden) refreshDay();});
   setInterval(() => {
+    refreshDay();
     refreshRankCountdown();
-    if (!home.hidden && homeDay !== daily.dateKey()) renderHome();
   }, 1000);
 })();

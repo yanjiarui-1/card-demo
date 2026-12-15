@@ -115,7 +115,44 @@
     const rotation = legacy ? oldSeeds : version === 2 ? previousSeeds : version === 3 ? harborSeeds : seeds;
     return generate(rotation[day % rotation.length], legacy, version);
   }
-  const api = { collections, themeFor, theme, legacyTheme, colors, dateKey, generate, forDay, seeds, previews };
+  // Integer local calendar dates, independent of DST or the 24-hour ranking clock.
+  function streakAt(log, day) {
+    const current = log?.last === day;
+    const count = current || log?.last === day - 1 ? log.count : 0;
+    return { current, count, best: log?.best || 0,
+      missed: log ? Math.max(0,day-log.last-1) : 0,
+      recover: current && !!log.previous, slot: count ? (count-1)%7+1 : 0 };
+  }
+
+  function chest(day) {
+    if (day % 7 === 4) return { undo: 1, magnet: 1 };
+    if (day > 0 && day % 7 === 0) return { undo: 2, magnet: 2 };
+    return null;
+  }
+
+  // Return a new run so the stamp and the inventory credit share a single write.
+  function stamp(run, day, initial, repair = false) {
+    const old = run.attendance;
+    if (repair ? !(old?.last === day && old.previous) : old?.last >= day) return run;
+    const delta = day - old?.last;
+    const before = repair ? old.previous : delta === 1 ? old.count : 0;
+    const count = before + (repair ? 2 : 1);
+    const previous = !repair && delta === 2 && old.count >= 2 ? old.count : 0;
+    const days = {...old?.days, [day]: 1};
+    if (repair) days[day-1] = 2;
+    const gift = chest(count) || (repair && chest(count-1));
+    const attendance = {last:day, count, best:Math.max(count,old?.best||0), days, previous,
+      interrupted: !repair && delta>1 ? old.count : 0, gift: gift || null};
+    const next = {...run, attendance};
+    if (gift) {
+      const inventory = {...initial,...run.inventory};
+      for (const key of Object.keys(gift)) inventory[key]+=gift[key];
+      next.inventory = inventory;
+    }
+    return next;
+  }
+
+  const api = { streakAt, chest, stamp, collections, themeFor, theme, legacyTheme, colors, dateKey, generate, forDay, seeds, previews };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CardDaily = api;
 })(globalThis);

@@ -2,6 +2,21 @@
   "use strict";
 
   const english = {
+    "每日签到":"Daily stamps", "连签 {0} 天":"{0}-day streak", "最长连续 {0} 天":"Best streak · {0} days",
+    "距明日刷新 {0}":"Resets in {0}", "上个月":"Previous month", "下个月":"Next month",
+    "已补签":"Restored", "已签到":"Stamped", "第{0}天":"Day {0}", "礼盒":"Gift",
+    "已签到。补回昨天，可恢复为连续 {0} 天。":"Stamped! Restore yesterday to reach {0} days.",
+    "签到成功！主线已收到撤回 ×{0}、吸铁石 ×{1}":"Added to campaign · Undo ×{0}, Magnet ×{1}",
+    "上次连签已中断，今天重新点亮第 1 天。":"Your streak ended. Today starts a new one!",
+    "今日已签到，明天再来吧！":"Stamped today! See you tomorrow.",
+    "昨天漏签了，今天通关后可以补签。":"Missed yesterday? Win today to restore it.",
+    "已中断，今天通关后从第 1 天重新开始。":"Streak ended. Win today to start again.",
+    "通关今日挑战，点亮今天的签到！":"Beat today's challenge to earn a stamp!",
+    "▶ 模拟广告补签":"▶ Restore with a demo ad", "去挑战":"Play daily",
+    "今日挑战已完成，明天再来吧！":"Daily complete! Come back tomorrow.",
+    "补签昨天":"Restore yesterday", "补回漏签的 1 天，延续之前的连续签到。":"Recover the missed day and continue your streak.",
+    "{0} · 通关点亮签到":"{0} · Win to stamp", "新一天的挑战已刷新":"A new daily challenge is ready!",
+    "通关每日挑战自动签到。每 7 天一轮，奖励自动存入主线。连签满 2 天后漏签 1 天，可在下一次通关当天补签。":"Win the daily to earn a stamp. Gifts go to your campaign every 7-day cycle. After 2+ days, you can restore one missed day by winning the following day.",
     "一起加油！": "Let's go!", "先找能收齐的托盘": "Find a tray you can finish",
     "看看候补，想好下一步": "Check the next cards", "留个空位，方便周转": "Keep a slot free",
     "看清细节，再放进托盘": "Look closely before sorting", "收齐一盘，冰层就会变薄": "Fill a tray to melt the ice",
