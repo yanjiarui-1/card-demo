@@ -581,7 +581,7 @@
     const record = readSaved(dailyKey);
     const today = record?.day === homeDay ? record : null;
     const iconTheme = daily.themeFor(homeDay, today?.version ?? (today ? 1 : 4));
-    const icon = iconTheme.id === "snowday" ? "b1" : iconTheme.id === "woodland" ? "d1" : null;
+    const icon = { snowday: "n2", woodland: "e1" }[iconTheme.id];
     byId("daily").querySelector("img").src = icon ? themeImage(iconTheme.id, icon) : themeImage("harbor", "d1");
     // Import a completed legacy daily or recover after interruption between writes.
     const log = record?.done && Number.isInteger(record.day) && record.day<=homeDay ?
