@@ -73,16 +73,81 @@ body:has(.home:not([hidden])) {
   position: absolute; inset: 1% 5%; display: grid; place-items: center; isolation: isolate;
   background: transparent; padding: 0; border-radius: 44%; -webkit-tap-highlight-color: transparent;
 }
-.mascot {position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-.mascot-rest, #companion {position:absolute;width:min(89%,425px);height:98%;object-fit:contain;}
-#companion,.animated .mascot-rest {display:none}
-.animated #companion {display:block}
-.home-stage h1 {animation:logo-enter .933s both;}
+.mascot {
+  position: relative; display: block; width: min(79%, 380px); height: 91%; transform-origin: center 85%;
+}
+.mascot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.mascot-blink, .mascot-wave { opacity: 0; }
+.mascot-blink { clip-path: inset(22% 16% 52%); }
+.home-stage:has(.home-art[data-motion="enter"]) h1 { animation: logo-enter .933s both; }
+.home-art[data-motion="enter"] .mascot { animation: mascot-enter 3.667s both; }
+.home-art[data-motion="idle"] .mascot { animation: mascot-idle 5s ease-in-out both; }
+.home-art[data-motion="idle"] .mascot-blink { animation: blink-idle 5s step-end both; }
+.home-art[data-motion="smile"] .mascot { animation: mascot-smile 2.2s both; }
+.home-art[data-motion="smile"] .mascot-blink { animation: blink-smile 2.2s step-end both; }
+.home-art[data-motion="wave"] .mascot { animation: mascot-wave 2.167s ease-in-out both; }
+.home-art[data-motion="wave"] .mascot-rest { animation: wave-rest 2.167s ease-in-out both; }
+.home-art[data-motion="wave"] .mascot-wave { animation: wave-in 2.167s ease-in-out both; }
+.mascot-spark {
+  position: absolute; top: 17%; right: 20%; color: #b57841; opacity: 0;
+  font-size: clamp(1.4rem, 7vmin, 3rem); pointer-events: none;
+}
+.home-art[data-motion="smile"] .mascot-spark { animation: mascot-spark .62s ease-out both; }
 @keyframes logo-enter {
   0% { opacity: 0; transform: translateY(9px) scale(.94); }
   25% { opacity: 1; }
   89%, 100% { transform: translateY(0) scale(1); }
 }
+@keyframes mascot-enter {
+  0% { opacity: .35; transform: translateY(5%) scale(1.02, .96); }
+  9% { opacity: 1; transform: translateY(-9%) scale(.98, 1.04); }
+  13.5% { transform: translateY(-12%) rotate(-2deg); }
+  18.1% { transform: translateY(0) scale(1.07, .96); }
+  24.5% { transform: scale(1); }
+  35% { transform: rotate(2deg) scale(1, 1.015); }
+  55%, 100% { transform: none; }
+}
+@keyframes mascot-idle {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(1%) rotate(-.8deg) scale(1.015, .99); }
+  29%, 37%, 50% { transform: translateY(-1.75%) rotate(1.1deg) scale(.996, 1.02); }
+  71% { transform: none; }
+}
+@keyframes mascot-smile {
+  0% { transform: none; }
+  7.6% { transform: translateY(-3%) rotate(6deg) scale(1.056, 1.079); }
+  24.2% { transform: rotate(8deg); }
+  65%, 100% { transform: none; }
+}
+@keyframes blink-idle {
+  0%, 42.6%, 77.6%, 100% { opacity: 0; }
+  40%, 75% { opacity: 1; }
+}
+@keyframes blink-smile {
+  0%, 67%, 100% { opacity: 0; }
+  51% { opacity: 1; }
+}
+@keyframes mascot-wave {
+  0%, 100% { transform: none; }
+  22%, 52%, 78% { transform: translateY(-1.5%) rotate(-2deg); }
+  36%, 65% { transform: translateY(-.7%) rotate(1.5deg); }
+}
+@keyframes wave-rest {
+  0%, 11%, 89%, 100% { opacity: 1; }
+  14%, 86% { opacity: 0; }
+}
+@keyframes wave-in {
+  0%, 100% { opacity: 0; }
+  12%, 88% { opacity: 1; }
+}
+@keyframes mascot-spark {
+  0% { opacity: 0; transform: translateY(10px) scale(.4); }
+  30% { opacity: 1; transform: translateY(0) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-18px) scale(.8); }
+}
+#companion { display:none; position:absolute; width:min(89%,425px); height:98%; object-fit:contain; pointer-events:none; }
+.home-art.animated #companion { display:block; }
+.home-art.animated .mascot, .home-art.animated .mascot-spark { display:none; }
 .home-rank {
   position: absolute; left: 0; top: clamp(3px, 2dvh, 17px); z-index: 1;
   display: grid; justify-items: center; gap: 2px; min-width: 65px; padding: 6px;

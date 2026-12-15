@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="bunny-choice-r1">
+  <meta name="card-demo-build" content="bunny-choice-r2">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Card Demo 是一款原创的卡牌归类解谜。">
   <title>Card Demo</title>
-  <link rel="stylesheet" href="style.css?v=bunny-choice-r1">
-  <script defer src="rules.js?v=bunny-choice-r1"></script>
+  <link rel="stylesheet" href="style.css?v=bunny-choice-r2">
+  <script defer src="rules.js?v=bunny-choice-r2"></script>
   <script defer src="levels.js?v=special-reset-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
   <script defer src="ranking.js"></script>
-  <script defer src="i18n.js?v=bunny-choice-r1"></script>
-  <script defer src="daily.js?v=bunny-choice-r1"></script>
+  <script defer src="i18n.js?v=bunny-choice-r2"></script>
+  <script defer src="daily.js?v=bunny-choice-r2"></script>
   <script defer src="three.min.js?v=160"></script>
-  <script defer src="companion.js?v=bunny-choice-r1"></script>
-  <script defer src="game.js?v=bunny-choice-r1"></script>
+  <script defer src="companion.js?v=bunny-choice-r2"></script>
+  <script defer src="game.js?v=bunny-choice-r2"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -49,9 +49,11 @@
         <button id="home-art" class="home-art" type="button" aria-label="和团团兔打招呼" data-i18n-label>
           <span id="mascot-rig" class="mascot" aria-hidden="true">
             <img id="mascot" class="mascot-rest" src="mascot.png" alt="" draggable="false">
-            <img id="bunny-parts" src="ui/bunny-parts.png" hidden alt="">
-            <canvas id="companion"></canvas>
+            <img class="mascot-blink" src="ui/bunny-blink.png" alt="" draggable="false">
+            <img class="mascot-wave" src="ui/bunny-wave.png" alt="" draggable="false">
           </span>
+          <span class="mascot-spark" aria-hidden="true">✦</span>
+          <canvas id="companion" aria-hidden="true"></canvas>
         </button>
         <button id="open-rank" class="home-rank" type="button" aria-label="胡萝卜排行榜" aria-describedby="home-rank-end" data-i18n-label>
           <svg viewBox="0 0 34 30" aria-hidden="true"><rect x="1" y="15" width="9" height="13" rx="2" fill="#bca4e3"/><rect x="11" y="6" width="12" height="22" rx="3" fill="#edaf52"/><rect x="24" y="18" width="9" height="10" rx="2" fill="#91be97"/><path d="m17 9 1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.4-2.7 1.4.6-3-2.2-2.1 3-.4z" fill="#fff8e8"/></svg>
