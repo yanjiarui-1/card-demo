@@ -226,6 +226,7 @@
 
   function sparkBurst(parent, count, { delay = 0, distance = 34, duration = 520, stars = false } = {}) {
     if (!effectsEnabled()) return;
+    const burst = parent.classList.contains("tray-clear");
     const colors = ["#ecab54", "#aa86c1", "#79a983", "#de897b", "#f4c773"];
     for (let i = 0; i < count; i++) {
       const angle = i * 2.4;
@@ -239,9 +240,12 @@
       parent.append(spark);
       runEffect(spark, [
         { opacity: 0, transform: "scale(.2)" },
-        { opacity: 1, offset: .18 },
+        ...(burst ? [
+          {opacity:1,offset:.42,transform:`translate(${Math.cos(angle)*radius*.62}px,${Math.sin(angle)*radius*.62}px) scale(1.2)`},
+          {opacity:1,offset:.74,transform:`translate(${flight}) rotate(64deg) scale(.92)`},
+        ] : [{ opacity: 1, offset: .18 }]),
         { opacity: 0, transform: `translate(${flight}) rotate(${90 + i * 17}deg) scale(.5)` },
-      ], { duration, delay: delay + (i % 5) * 13, fill: "backwards", easing: circOut }, () => spark.remove());
+      ], { duration, delay: delay + (i % 5) * 13, fill: "backwards", easing: burst ? "ease-out" : circOut }, () => spark.remove());
     }
   }
 
@@ -295,6 +299,7 @@
   }
 
   function resetCheers() {
+    play.querySelectorAll(".tray-clear").forEach(el=>el.remove());
     breakChain();
     firstLike = true;
     lastPraise = -Infinity;
@@ -322,7 +327,7 @@
     rallyTimer = setTimeout(hideRally, 2500);
   }
 
-  function cheer(kind, text, number = 0) {
+  function showCheer(destination, kind, text, number = 0) {
     const node = byId("praise");
     const duration = { like: 833, good: 1000, highlight: 967, combo: 1083, clutch: 1500 }[kind];
     clearTimeout(praiseTimer);
@@ -335,7 +340,18 @@
     // Restart even when two consecutive cues use the same animation.
     void node.offsetWidth;
     node.hidden = false;
-    node.parentElement.classList.add("active");
+    const anchor = node.parentElement;
+    const cell = destination.getBoundingClientRect();
+    const bounds = board.closest(".board-panel").getBoundingClientRect();
+    const margin = anchor.offsetWidth * .6 + 5;
+    const left = Math.max(bounds.left, 0), right = Math.min(bounds.right, innerWidth);
+    const x = right-left < margin*2 ? (left+right)/2 :
+      Math.max(left+margin, Math.min(right-margin, cell.left+cell.width/2));
+    anchor.style.left = x+"px";
+    anchor.style.top = Math.max(bounds.top+anchor.offsetHeight+14, cell.top-6)+"px";
+    anchor.classList.remove("active");
+    void anchor.offsetWidth;
+    anchor.classList.add("active");
     lastPraise = performance.now();
     const delay = kind === "like" ? 333 : kind === "highlight" ? 217 : 167;
     sparkBurst(node, 4, { stars: true, delay, distance: 75, duration: 470 });
@@ -346,18 +362,19 @@
     }, duration);
   }
 
-  function encourage(detail, from, sorting, praise) {
+  function encourage(detail, from, sorting, praise, destination) {
+    const cheer = (...args) => showCheer(destination, ...args);
     hideRally();
     chain = sorting ? chain + 1 : 0;
     if (praise) clutchShown = true;
-    if (roundStatus() !== "active") return;
+    if (roundStatus() !== "active" && !(detail.completed && roundStatus() === "won")) return;
     if (praise) return cheer("clutch", detail.unlocked ? "漂亮解围！" : praise);
     if (!sorting) return;
     // Let a milestone follow a short cue, but never interrupt a rescue.
     const elapsed = performance.now() - lastPraise;
     const milestone = chain === 3 || chain === 6 || chain % 5 === 0 && chain >= 10;
-    if (elapsed < (byId("praise").dataset.kind === "clutch" ? 1500 : milestone ? 700 : 1400)) return;
-    if (firstLike) {
+    if (!detail.completed && elapsed < (byId("praise").dataset.kind === "clutch" ? 1500 : milestone ? 700 : 1400)) return;
+    if (firstLike && !detail.completed) {
       firstLike = false;
       cheer("like", "好样的！");
     } else if (!milestone && from.zone === "hold" && !state.held.some(Boolean)) {
@@ -1510,8 +1527,10 @@
       revealed: merges.flatMap((merge) => merge.revealed),
       unlockedGroups: merges.map((merge) => merge.unlocked).filter(Boolean),
     };
-    const animationTime = animateMove(previous, effects, cellElements.get(keyFor(at)).element);
-    playTone("complete");
+    const destination = cellElements.get(keyFor(at)).element;
+    const animationTime = animateMove(previous, effects, destination);
+    if (last.completed) showCheer(destination, "good", "收齐一盘！");
+    else playTone("complete");
     pulse(15);
     setFeedback(t("已吸入 {0} 张{1}", merges.length, categoryName(last.target.color)), "ok");
     playToolCue("magnet");
@@ -1660,8 +1679,45 @@
     return duration + delay;
   }
 
+  function clearTray(destination, target, impact) {
+    const r = destination.getBoundingClientRect();
+    const fx = document.createElement("div");
+    fx.className = "tray-clear";
+    fx.setAttribute("aria-hidden", "true");
+    Object.assign(fx.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
+    fx.style.setProperty("--card-width",r.width+"px");
+    const tray = makeTile({...target,count:target.cap});
+    fx.append(tray);
+    play.append(fx);
+    const pop = impact+62;
+    runEffect(tray, [
+      {transform:"scale(1)"}, {transform:"scale(.92)",offset:.26},
+      {transform:"scale(1.13)",filter:"brightness(1.32)",offset:.58},
+      {transform:"scale(.15) rotate(9deg)",filter:"brightness(1.8)",opacity:0}
+    ], {delay:impact-120,duration:252,fill:"backwards",easing:"ease-in-out"},()=>tray.remove());
+    for (const [name,end] of [["ring","scale(1.65)"],["star","rotate(42deg) scale(.15)"]]) {
+      const flash = document.createElement("span");
+      flash.className="clear-"+name;
+      fx.append(flash);
+      runEffect(flash, [
+        {opacity:0,transform:"scale(.18)"},
+        {opacity:1,transform:name==="ring"?"scale(.74)":"scale(1.14)",offset:.29},
+        {opacity:.84,transform:name==="ring"?"scale(1.14)":"rotate(18deg) scale(.83)",offset:.55},
+        {opacity:0,transform:end}
+      ],{duration:395,delay:pop-55,fill:"backwards",easing:"ease-out"},()=>flash.remove());
+    }
+    const reach = Math.min(102,r.width*1.18);
+    sparkBurst(fx,12,{delay:pop-40,distance:reach,stars:true,duration:530});
+    sparkBurst(fx,9,{delay:pop-24,distance:reach*.93,duration:465});
+    setTimeout(()=>fx.remove(),pop+560);
+    playTone("tray",pop/1000);
+  }
+
   function animateMove(previous, detail, destination) {
-    if (!effectsEnabled()) return 0;
+    if (!effectsEnabled()) {
+      if (detail.completed && !detail.next?.wildShortage) playTone("tray");
+      return 0;
+    }
     const kind = detail.action.kind;
     const undo = kind === "undo";
     let animationTime = undo ? 267 : 175;
@@ -1721,11 +1777,16 @@
         animationTime = Math.max(animationTime, duration + delay);
       }
     }
-    if ((kind === "merge" || kind === "magnet") && !detail.next?.wildShortage) {
+    if (detail.completed && !detail.next?.wildShortage) {
+      const impact = kind === "magnet" ? animationTime : 165;
+      clearTray(destination, detail.target, impact);
+      // Only hold the result dialog. Sparkles never block the next move.
+      if (roundStatus() !== "active") animationTime = Math.max(animationTime, impact+440);
+    } else if ((kind === "merge" || kind === "magnet") && !detail.next?.wildShortage) {
       const delay = kind === "magnet" ? Math.max(33, animationTime - 160) : 33;
-      traceCell(destination, kind, detail.completed ? 950 : 470, delay);
-      sparkBurst(destination, detail.completed ? 11 : 6,
-        { delay: delay + 83, distance: detail.completed ? 43 : 27, duration: 483, stars: true });
+      traceCell(destination, kind, 470, delay);
+      sparkBurst(destination, 6,
+        { delay: delay + 83, distance: 27, duration: 483, stars: true });
       const halo = document.createElement("span");
       halo.className = "sort-halo";
       halo.setAttribute("aria-hidden", "true");
@@ -1811,8 +1872,8 @@
     const success = detail.completed || detail.unlocked || detail.openedGift || detail.revealed.length;
     const wrong = detail.next.wildShortage;
     if (wrong) showPlacementError(destination);
-    encourage(detail, from, sorting, praise);
-    playTone(wrong ? "wrong" : praise ? "clutch" : success ? "complete" : detail.action.kind);
+    encourage(detail, from, sorting, praise, destination);
+    if (wrong || !detail.completed) playTone(wrong ? "wrong" : praise ? "clutch" : success ? "complete" : detail.action.kind);
     pulse(wrong ? 28 : praise ? 22 : success ? 15 : 8);
     const messages = [];
     if (praise) messages.push(t(praise));
@@ -2481,12 +2542,33 @@
     if (vibration && typeof navigator.vibrate === "function") navigator.vibrate(duration);
   }
 
-  function playTone(kind) {
+  function playTone(kind, delay = 0) {
     if (!sound) return;
     try {
       const context = audioContext();
       if (!context) return;
       if (context.state === "suspended") context.resume().catch(() => {});
+      if (kind === "tray") {
+        // A short rounded pop under a rising bell chord, timed to the star.
+        const impact = context.currentTime + delay;
+        const note = (offset, hz, endHz, volume, length) => {
+          const start = impact+offset;
+          const voice=context.createOscillator(), env=context.createGain();
+          voice.frequency.setValueAtTime(hz,start);
+          voice.frequency.exponentialRampToValueAtTime(endHz,start+.075);
+          env.gain.setValueAtTime(.0001,start);
+          env.gain.exponentialRampToValueAtTime(volume,start+.005);
+          env.gain.exponentialRampToValueAtTime(.0001,start+length);
+          voice.connect(env).connect(context.destination);
+          voice.start(start); voice.stop(start+length+.01);
+        };
+        note(0,510,122,.17,.17);
+        [784,988,1175,1568].forEach((hz,i)=>{
+          note(i*.046,hz,hz,.089,.28+i*.045);
+          note(i*.046,hz*2.01,hz*2,.019,.12);
+        });
+        return;
+      }
       const tones = {
         complete: [659, 880, 1175], merge: [659, 988], clutch: [659, 880, 1175, 1568],
         wrong: [277, 185], revive: [392, 523, 659, 784], hold: [320], relocate: [385], strike: [290],
