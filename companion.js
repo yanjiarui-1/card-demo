@@ -51,13 +51,8 @@ function createPlush(surface, rest, blink, wave) {
       vec4 base=texture2D(map,vMapUv);
       // Keep the same coat and face through all poses. Only expose the
       // alternate right sleeve and paw as the grip releases.
-      float sleeve=smoothstep(403.,432.,p.x)*smoothstep(362.,397.,p.y)
-        * (1.-smoothstep(596.,641.,p.y));
-      float arm=smoothstep(502.,539.,p.x)*smoothstep(264.,296.,p.y)
-        * (1.-smoothstep(449.,502.,p.y));
       float travel=smoothstep(.08,.95,release);
       float lift=smoothstep(.02,.14,release);
-      float mixArm=lift*sleeve;
       vec4 next=texture2D(raised,vMapUv);
       // Sweep a single paw around the shoulder. Keep the fingers opaque
       // as they roll from the back of the paw to the embroidered palm.
@@ -69,17 +64,22 @@ function createPlush(surface, rest, blink, wave) {
       vec4 palm=texture2D(raised,vec2(hand.x/712.,1.-hand.y/800.));
       float mask=armCoverage(hand);
       vec4 back=texture2D(map,vec2((473.+local.x-44.)/712.,1.-(494.+local.y+34.)/800.));
-      palm.rgb=mix(back.rgb,palm.rgb,smoothstep(.0,.25,release));
+      float fingers=1.-smoothstep(34.,47.,length(hand-vec2(581.,352.)));
+      palm.rgb=mix(palm.rgb,back.rgb,fingers*(1.-smoothstep(.0,.25,release)));
       vec4 color=base;
       if(release>0.){
-        float cut=armCoverage(p);
-        vec4 bare=next;
-        bare.a*=1.-cut;
-        color=mix(color,bare,max(mixArm,lift*arm)*smoothstep(350.,371.,p.y));
+        // The resting portrait already has an intact cheek and bow. Replace
+        // only the gripping fingers and the patch of card underneath them.
+        float grip=smoothstep(403.,428.,p.x)*(1.-smoothstep(519.,542.,p.x))
+          *smoothstep(412.,451.,p.y)*(1.-smoothstep(557.,596.,p.y));
+        float reveal=lift*grip*next.a*(1.-armCoverage(p));
+        color.rgb=mix(base.rgb,next.rgb,reveal);
+        color.a=max(base.a,reveal);
+        // Straight-alpha source-over. The moving paw never erases the coat.
         float pad=palm.a*mask*smoothstep(.0,.073,release);
-        color.rgb=mix(color.rgb,palm.rgb,pad);
-        color.a=max(color.a,pad);
-        color=mix(color,next,arm*smoothstep(.94,1.,release));
+        float alpha=pad+color.a*(1.-pad);
+        color.rgb=mix(color.rgb,palm.rgb,pad/max(alpha,.00001));
+        color.a=alpha;
       }
       vec2 eye=vec2(p.x<365.?279.:461.,p.x<365.?271.:264.);
       vec2 delta=p-eye;

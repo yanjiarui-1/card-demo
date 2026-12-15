@@ -133,7 +133,7 @@ body:has(.home:not([hidden])) {
   36%, 65% { transform: translateY(-.7%) rotate(1.5deg); }
 }
 @keyframes wave-rest {
-  0%, 11%, 89%, 100% { opacity: 1; }
+  0%, 12%, 88%, 100% { opacity: 1; }
   14%, 86% { opacity: 0; }
 }
 @keyframes wave-in {
