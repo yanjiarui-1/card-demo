@@ -145,9 +145,6 @@ body:has(.home:not([hidden])) {
   30% { opacity: 1; transform: translateY(0) scale(1.15); }
   100% { opacity: 0; transform: translateY(-18px) scale(.8); }
 }
-#companion { display:none; position:absolute; width:min(89%,425px); height:98%; object-fit:contain; pointer-events:none; }
-.home-art.animated #companion { display:block; }
-.home-art.animated .mascot, .home-art.animated .mascot-spark { display:none; }
 /* Match the original illustration's fitted 79% by 91% bounds.
    The extra margin lets ears follow through beyond the rest pose. */
 .home-art { container-type:size; }
@@ -640,7 +637,7 @@ body:has(.play:not([hidden])) {
 .switch { display: flex; align-items: center; width: 35px; height: 19px; border-radius: 100px; background: #51465f; padding: 3px; }
 .switch::before { content: ""; display: block; width: 13px; height: 13px; border-radius: 50%; background: white; transition: transform .15s; }
 .mode[aria-pressed="true"] .switch { background: #84984d; }
-#bunny-3d[aria-pressed="true"] .switch::before, .mode[aria-pressed="true"] .switch::before { transform: translateX(16px); }
+.mode[aria-pressed="true"] .switch::before { transform: translateX(16px); }
 .levels { position: relative; max-height: min(420px, 56dvh); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 5px 4px; }
 .picker-description { min-height: 2em; }
 .level-group h3 { margin: 13px 0 6px; font-size: .875rem; font-weight: 650; color: var(--muted); }

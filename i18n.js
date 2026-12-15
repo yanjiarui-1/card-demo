@@ -11,7 +11,6 @@
     "好样的！": "Nice!", "连续归类": "Streak", "暂存台清空！": "Slots clear!", "漂亮解围！": "Great save!",
     "势不可挡！": "On fire!", "精彩连击！": "Combo!", "成功破冰！": "Ice cleared!",
     "顺利解锁！": "Unlocked!", "收齐一盘！": "Tray full!",
-    "首页兔子 3D 动画（试玩）": "3D home bunny (preview)", "当前设备暂不支持 3D": "3D unavailable on this device",
     "每日挑战试玩": "Daily Practice", "试玩完成！": "Practice complete!",
     "可重复试玩，进度和道具独立，不计入今日挑战。": "Replay freely with separate tools. Practice does not count toward today's challenge.",
     "第 1 关 · 灯塔码头": "1 · Lighthouse Pier", "第 2 关 · 冰雪世界": "2 · Winter World",
