@@ -580,6 +580,7 @@
   function renderHome() {
     const { cleared } = rankStore.progress();
     const finished = cleared === levels.length;
+    renderHomeStreak(finished);
     byId("resume").disabled = finished;
     byId("resume").textContent = finished ? t("全部通关") :
       t(cleared || formalRun?.stage === cleared ? "继续第 {0} 关" : "开始第 {0} 关", cleared + 1);
@@ -1090,6 +1091,7 @@
   }
 
   function showSettingsPanel(panel = "settings-main") {
+    if (panel === "restart-panel") renderStreakRisk("restart-risk");
     const titles = { "daily-panel": "每日挑战试玩", "settings-main": "设置", "language-panel": "语言", "help-panel": "如何玩", "restart-panel": "重新开始", "reset-panel": "重置 Demo 进度" };
     for (const id of Object.keys(titles)) byId(id).hidden = id !== panel;
     byId("settings-title").textContent = t(titles[panel]);
@@ -1135,6 +1137,7 @@
     guideTouched = false;
     clutchShown = false;
     resetCheers();
+    if (retry && index !== dailyIndex && !isTest) rankStore.breakStreak(index);
     if (result.open) result.close();
     busy = false;
     selected = null;
@@ -1915,7 +1918,6 @@
     if (won && !testing && !isDaily() && !winReward) {
       winReward = rankStore.reward(stage, stars);
     }
-    if (!testing && !isDaily() && !won) rankStore.breakStreak(stage);
     result.dataset.won = won;
     byId("result-mark").textContent = "✓";
     byId("result-mark").hidden = !won;
@@ -1951,6 +1953,7 @@
       const revive = byId("result-revive");
       const benefit = t(recovery?.rewound ? "回到可操作的牌面 · 补满胡萝卜并加 5 步" : "补满胡萝卜 · 加 5 步");
       byId("revive-benefit").textContent = benefit;
+      renderStreakRisk("streak-risk", !!recovery);
       revive.disabled = !recovery;
       revive.onclick = () => openRewardAd(t("复活继续"), benefit, () => reviveRound(recovery));
       byId("result-restart").onclick = () => loadLevel(stage, testing, true);
@@ -2088,15 +2091,38 @@
     return t("{0} 根胡萝卜 × {1} = {2} 榜单积分", awarded, multiplier, points);
   }
 
-  function renderRankMultiplier(multiplier, next = false) {
-    byId("rank-multiplier").textContent = t(next ? "下一关倍率 ×{0}" : "本关倍率 ×{0}", multiplier);
-    byId("rank-tiers").replaceChildren(...Array.from({ length: window.CardRanking.maxMultiplier }, (_, i) => {
+  function streakMultiplier(period = rankStore.timing()) {
+    if (period.ended) return 1;
+    return Math.min(window.CardRanking.maxMultiplier, rankStore.progress(period.start).lastMultiplier + 1);
+  }
+
+  function renderHomeStreak(finished) {
+    const bar = byId("home-streak");
+    const period = rankStore.timing();
+    bar.hidden = finished || period.ended;
+    const multiplier = bar.hidden ? 1 : streakMultiplier(period);
+    bar.parentElement.classList.toggle("on-fire", multiplier === window.CardRanking.maxMultiplier);
+    if (bar.hidden) return;
+    bar.setAttribute("aria-label", t("下一关倍率 ×{0}", multiplier));
+    bar.querySelector("ol").replaceChildren(...Array.from({length:window.CardRanking.maxMultiplier}, (_,i)=>{
       const item = document.createElement("li");
-      const tier = i + 1;
-      item.textContent = `×${tier}`;
-      if (tier <= multiplier) item.className = tier === multiplier ? "current" : "reached";
+      item.textContent = "×"+(i+1);
+      if (i < multiplier) item.className = i+1 === multiplier ? "current" : "reached";
       return item;
     }));
+  }
+
+  function renderStreakRisk(id, canRevive = false) {
+    const risk = byId(id);
+    const multiplier = testing || isDaily() ? 1 : streakMultiplier();
+    risk.hidden = multiplier <= 1;
+    if (risk.hidden) return;
+    const badge = document.createElement("strong");
+    badge.textContent = "×"+multiplier+" → ×1";
+    const message = document.createElement("span");
+    message.textContent = t("重新开始将中断连胜");
+    if (canRevive) message.append(document.createElement("br"), t("复活可保留连胜"));
+    risk.replaceChildren(badge, message);
   }
 
   let displayedScores;
@@ -2197,12 +2223,12 @@
 
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  async function creditRankCarrots(list, reward, tierUp) {
+  async function creditRankCarrots(list, reward) {
     if (!reward.points) return;
     const pinned = byId("rank-current").querySelector(".rank-points");
     const podium = byId("rank-podium").querySelector('[aria-current="true"] .rank-points');
     const target = list.querySelector('[aria-current="true"] .rank-points') ?? podium ?? pinned;
-    const source = (byId("rank-tiers").querySelector(".current") ?? byId("rank-multiplier")).getBoundingClientRect();
+    const source = byId("ranking-title").getBoundingClientRect();
     const bounds = target.getBoundingClientRect();
     const dx = bounds.x + bounds.width / 2 - source.x - source.width / 2;
     const dy = bounds.y + bounds.height / 2 - source.y - source.height / 2;
@@ -2216,9 +2242,9 @@
       const spread = (i - (count - 1) / 2) * 11;
       const pose = (x, y, scale, angle) =>
         `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${angle}deg) scale(${scale})`;
-      const appear = tierUp ? 1467 + i * 33 : [683, 783, 850][i] ?? 850 + (i - 2) * 67;
-      const scatterAt = tierUp ? 1600 + i * 33 : 817 + i * 34;
-      const takeoff = tierUp ? 2550 + i * 67 : 1767 + i * 67;
+      const appear = 140 + i * 33;
+      const scatterAt = appear + 90;
+      const takeoff = 690 + i * 60;
       const pathLength = 567;
       const timing = { delay: appear, duration: takeoff + pathLength - appear, fill: "both" };
       const offset = (ms) => (ms - appear) / timing.duration;
@@ -2310,22 +2336,12 @@
   }
 
   async function replayRanking(list, reward) {
-    const { before, after, multiplier } = reward;
+    const { before, after } = reward;
     const rise = before.rank - after.rank;
     const animated = effectsEnabled();
     const moveRow = rise > 0 && animated;
     if (animated) {
-      const tierUp = before.lastMultiplier > 0 && multiplier > before.lastMultiplier;
-      const tierReveal = async () => {
-        await pause(tierUp ? 634 : 300);
-        if (!rankVisible()) return;
-        renderRankMultiplier(multiplier);
-        const chip = byId("rank-tiers").querySelector(".current");
-        runEffect(chip, [
-          { transform: "scale(.92)" }, { transform: "scale(1.24)", offset: .56 }, { transform: "scale(1)" },
-        ], { duration: 350, easing: circOut });
-      };
-      await Promise.all([tierReveal(), creditRankCarrots(list, reward, tierUp)]);
+      await creditRankCarrots(list, reward);
       if (!rankVisible()) return;
     }
     if (moveRow) {
@@ -2343,7 +2359,6 @@
     renderPodium(after);
     renderRankScore(after);
     ranking.dataset.phase = rise > 0 ? "arrived" : "";
-    renderRankMultiplier(after.nextMultiplier, true);
     const player = list.querySelector('[aria-current="true"]');
     list.scrollTop = scrollForRank(list, player, moveRow ? 0.34 : 0.5);
     if (moveRow && after.rank <= 3) {
@@ -2394,6 +2409,7 @@
     const timing = rankStore.timing();
     renderRankCountdown(timing);
     if (!rankVisible()) {
+      if (timing.ended && !byId("home-streak").hidden) renderHomeStreak(false);
       if (attendance.open || adDialog.open) return;
       if (timing.ended && timing.endsAt !== dismissedRankEnd && !profile.open && !settings.open && !picker.open) openRanking();
     } else if (!byId("rank-home").disabled && (timing.endsAt !== displayedRankEnd ||
@@ -2405,7 +2421,6 @@
       const list = byId("rank-list");
       const scroll = list.scrollTop;
       renderRankScore(board);
-      renderRankMultiplier(board.nextMultiplier, true);
       renderPodium(board);
       renderRankRows(list, board);
       list.scrollTop = scroll;
@@ -2434,13 +2449,11 @@
     ranking.dataset.ended = snapshot.ended;
     ranking.dataset.phase = animated ? "origin" : "";
     byId("rank-ended-label").hidden = !snapshot.ended;
-    byId("rank-streak").hidden = snapshot.ended;
     renderRankPrize(snapshot);
     homeButton.disabled = Boolean(reward);
     byId("rank-close").disabled = Boolean(reward);
     byId("rank-info").disabled = Boolean(reward);
     renderRankScore(snapshot);
-    renderRankMultiplier(animated ? reward.before.lastMultiplier || reward.multiplier : snapshot.nextMultiplier, !animated);
     renderPodium(snapshot);
     const list = byId("rank-list");
     renderRankRows(list, snapshot, moving);

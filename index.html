@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="drift-r1">
+  <meta name="card-demo-build" content="flame-r1">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Bunny Sort · 兔兔分类屋 是一款原创的卡牌归类解谜。">
   <title>Bunny Sort · 兔兔分类屋</title>
-  <link rel="stylesheet" href="style.css?v=drift-r1">
+  <link rel="stylesheet" href="style.css?v=flame-r1">
   <script defer src="rules.js?v=stamp-r1"></script>
   <script defer src="levels.js?v=stamp-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
   <script defer src="ranking.js?v=stamp-r1"></script>
-  <script defer src="i18n.js?v=week-r1"></script>
+  <script defer src="i18n.js?v=flame-r1"></script>
   <script defer src="daily.js?v=stamp-r1"></script>
   <script defer src="three.min.js?v=160"></script>
   <script defer src="companion.js?v=stamp-r1"></script>
-  <script defer src="game.js?v=clear-r1"></script>
+  <script defer src="game.js?v=flame-r1"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -108,7 +108,16 @@
         </button>
       </div>
       <div class="home-actions">
-        <button id="resume" class="primary home-primary" type="button"></button>
+        <div class="level-entry">
+          <div id="home-streak" role="img" hidden>
+            <svg aria-hidden="true" viewBox="0 0 32 40">
+              <path fill="#ff7337" stroke="#fff2bd" stroke-width="2" d="M16 39C0 39-3 22 8 12Q7 19 12 19C18 15 11 9 18 2Q18 9 25 15C36 27 28 39 16 39Z"/>
+              <path fill="#ffe078" d="M16 36C7 36 7 28 12 23Q12 28 15 28Q19 23 18 17C28 27 24 36 16 36Z"/>
+            </svg>
+            <ol aria-hidden="true"></ol>
+          </div>
+          <button id="resume" class="primary home-primary" type="button" aria-describedby="home-streak"></button>
+        </div>
         <button id="daily" type="button"><img alt=""><span id="daily-label"></span><small id="daily-date" role="timer"></small></button>
         <button id="home-levels" class="secondary" type="button" hidden data-i18n>测试选关</button>
       </div>
@@ -274,6 +283,7 @@
     </div>
     <div id="restart-panel" class="settings-panel" hidden>
       <p data-i18n>重新开始会清空本局棋盘和暂存位解锁记录，已使用的道具照常扣除。</p>
+      <div id="restart-risk" class="streak-risk" hidden></div>
       <button id="confirm-restart" class="primary" type="button" data-i18n>重新开始本关</button>
       <button class="secondary settings-back" type="button" data-i18n>取消</button>
     </div>
@@ -367,6 +377,7 @@
       <span id="result-points" hidden></span>
     </div>
     <div id="result-actions" class="result-actions" hidden>
+      <div id="streak-risk" class="streak-risk" hidden></div>
       <p id="revive-benefit"></p>
       <button id="result-revive" class="primary" type="button"><span aria-hidden="true">▶</span><span data-i18n>看广告复活</span></button>
       <button id="result-restart" class="secondary" type="button" data-i18n>重新开始本关</button>
@@ -381,19 +392,13 @@
       </button>
       <div class="rank-title-block">
         <h2 id="ranking-title" tabindex="-1" data-i18n>胡萝卜排行榜</h2>
+        <p id="rank-ended-label" class="rank-season-note" hidden data-i18n>本期结束</p>
         <div class="rank-timer"><span aria-hidden="true">◷</span><span id="rank-end" role="timer"></span></div>
       </div>
       <button id="rank-info" class="tool-button" type="button" aria-label="榜单规则" data-i18n-label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 8a4.5 4.5 0 1 1 6.5 4c-1.4.8-2 1.5-2 3m0 4.5v.5"/></svg>
       </button>
     </header>
-    <div class="rank-meta">
-      <p id="rank-ended-label" class="rank-season-note" hidden data-i18n>本期结束</p>
-      <div id="rank-streak" class="rank-streak">
-        <strong id="rank-multiplier"></strong>
-        <ol id="rank-tiers" class="rank-tiers" aria-hidden="true"></ol>
-      </div>
-    </div>
     <div class="rank-podium-wrap">
       <ol id="rank-podium" class="rank-podium" aria-label="本期前三名" data-i18n-label></ol>
       <section id="rank-gift-preview" class="rank-gift-preview" aria-labelledby="rank-gift-title" hidden>
@@ -418,7 +423,7 @@
       <button id="rank-rules-close" class="tool-button" type="button" aria-label="关闭榜单规则" data-i18n-label>×</button>
     </header>
     <ol class="rank-guide">
-      <li><span class="rank-guide-icon" aria-hidden="true">×</span><div><strong data-i18n>连胜倍率</strong><p data-i18n>正式关卡首次通关时，剩余胡萝卜乘以本关倍率，计入榜单积分。连胜倍率从 ×1 升到 ×5，失败后回到 ×1。测试关卡独立结算。</p></div></li>
+      <li><span class="rank-guide-icon" aria-hidden="true">×</span><div><strong data-i18n>连胜倍率</strong><p data-i18n>正式关卡首次通关时，剩余胡萝卜乘以本关倍率，计入榜单积分。连胜倍率从 ×1 升到 ×5，复活保留倍率，重新开始本关则回到 ×1。测试关卡独立结算。</p></div></li>
       <li><span class="rank-guide-icon" aria-hidden="true">↑</span><div><strong data-i18n>按本期积分排名</strong><p data-i18n>你和 19 名本机虚拟对手同榜，积分越多排名越高。同分时，你排在同分对手前面。</p></div></li>
       <li><span class="rank-guide-icon" aria-hidden="true">↗</span><div><strong data-i18n>追分与保冠</strong><p data-i18n>对手会自然涨分，离线时也会继续。连胜得分越高，追分越快。首次登顶后，持续闯关的前 3 次得分受保护。</p><p id="rank-goal"></p></div></li>
       <li><span class="rank-guide-icon" aria-hidden="true">◷</span><div><strong data-i18n>24 小时一期</strong><p data-i18n>开榜后倒计时 24 小时，到期锁定名次。查看结算后开启新一期，榜单积分和倍率重新计算。</p></div></li>

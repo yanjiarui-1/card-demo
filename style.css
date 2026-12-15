@@ -867,7 +867,7 @@ body:has(.ranking:not([hidden])) {
   --rank-ink: #543829;
   --rank-muted: #755e4f;
   width: min(100%, 580px); color: var(--rank-ink); color-scheme: light;
-  grid-template-rows: auto auto auto minmax(48px, 1fr) auto;
+  grid-template-rows: auto auto minmax(48px, 1fr) auto;
   gap: clamp(6px, 1.1dvh, 12px); overflow: auto;
   padding-block: max(12px, env(safe-area-inset-top)) max(13px, env(safe-area-inset-bottom));
 }
@@ -893,19 +893,6 @@ body:has(.ranking:not([hidden])) {
   color: #fff6e8; background: #674881; box-shadow: inset 0 1px 2px #3b254c65; font-size: .77rem; font-weight: 800; font-variant-numeric: tabular-nums;
 }
 .rank-season-note { margin: 0; color: var(--rank-muted); text-align: center; font-size: .66rem; line-height: 1.1; }
-.rank-meta { display: grid; gap: 5px; }
-.rank-streak {
-  min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px;
-  padding: 4px 8px; border: 1px solid #e5ca9c; border-radius: 10px; background: #fff5dd; color: #704a27;
-}
-#rank-multiplier { font-size: .72rem; }
-.rank-tiers { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
-.rank-tiers li {
-  min-width: 25px; padding: 1px 3px; border-radius: 5px; background: #f2e6cf; color: #7a6551;
-  font-size: .68rem; text-align: center; font-weight: 780; font-variant-numeric: tabular-nums;
-}
-.rank-tiers .reached { color: #61421f; background: #f6db9c; }
-.rank-tiers .current { color: #fff8e6; background: #9a602d; }
 .rank-podium-wrap { position: relative; }
 .rank-podium {
   display: grid; grid-template-columns: 1fr 1.13fr 1fr; align-items: end;
@@ -974,7 +961,7 @@ body:has(.ranking:not([hidden])) {
 .rank-flying-carrot { position: fixed; z-index: 20; pointer-events: none; }
 .rank-flying-carrot .carrot-icon { width: 30px; height: 30px; filter: drop-shadow(0 0 7px #ffc869); }
 .rank-list {
-  grid-row: 4; list-style: none; margin: 0; padding: 0 3px 0 0;
+  grid-row: 3; list-style: none; margin: 0; padding: 0 3px 0 0;
   min-height: 0; position: relative; overflow: auto; scrollbar-width: thin;
   overflow-anchor: none; scrollbar-gutter: stable;
 }
@@ -992,7 +979,7 @@ body:has(.ranking:not([hidden])) {
   position: relative; z-index: 1; box-shadow: inset 0 0 0 1px #8aac76;
 }
 .ranking[data-phase="origin"] .rank-list li[aria-current="true"] { box-shadow: inset 0 0 0 2px #91b47e; }
-.rank-footer { grid-row: 5; display: grid; gap: 5px; }
+.rank-footer { grid-row: 4; display: grid; gap: 5px; }
 .rank-current {
   display: grid; grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px;
@@ -1369,3 +1356,40 @@ body:has(.play[data-tier="super"]:not([hidden])) { background: linear-gradient(#
   body:has(dialog[open]) main .card-drift::before {animation-play-state:paused}
   @keyframes card-drift {to {transform:translate(calc(-1 * var(--sheet)),calc(-.5 * var(--sheet)))}}
 }
+
+/* The streak belongs to the upcoming campaign level. */
+.level-entry {display:grid;position:relative;isolation:isolate}
+#home-streak {
+  position:relative;display:flex;align-items:center;justify-content:center;justify-self:center;
+  padding:4px 10px 7px 35px;margin-bottom:-4px;border-radius:17px 17px 0 0;
+  background:#fffaf0;box-shadow:0 -2px 0 #e2cddd,0 -4px 12px #6d486415;
+}
+#home-streak svg {position:absolute;left:4px;bottom:6px;width:30px;filter:drop-shadow(0 2px 1px #9e501f42);transform-origin:50% 93%}
+#home-streak ol {display:flex;list-style:none;gap:4px;margin:0;padding:0}
+#home-streak li {position:relative;display:grid;place-items:center;width:clamp(32px,9vw,41px);height:clamp(21px,3.2dvh,28px);border-radius:9px;
+  background:#e9deea;color:#806e85;font-weight:900;font-size:clamp(13px,3.8vw,16px);line-height:1}
+#home-streak li:not(:first-child)::before {content:"";position:absolute;right:100%;width:4px;height:6px;background:inherit}
+#home-streak li.reached {background:#ffe09a;color:#884619}
+#home-streak li.current {color:white;background:linear-gradient(#ffac34,#ee641c);text-shadow:0 1px #a74b17;box-shadow:0 2px #ba501d,inset 0 1px 1px #fff2a5;transform:translateY(-1px)}
+.level-entry #resume {position:relative}
+.level-entry.on-fire #home-streak {background:#ffebac;box-shadow:0 -2px #ffb13b,0 -3px 13px #ff9d456b}
+.level-entry.on-fire #resume {outline:3px solid #ffba40;outline-offset:-1px;box-shadow:0 5px #a94824,0 0 16px #ff972b99,inset 0 -6px 12px #ff6a3b55}
+.level-entry.on-fire #resume[data-tier="normal"] {background:linear-gradient(#fa9047,#dd4434);text-shadow:0 2px #ac4023}
+.on-fire #home-streak svg {animation:blaze 1s ease-in-out infinite alternate}
+.on-fire::before,.on-fire::after {content:"";position:absolute;bottom:calc(100% - 40px);width:12%;height:37px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cpath fill='%23ff8336' d='M3 40Q-2 27 9 15Q8 24 14 25Q13 15 26 2Q22 12 33 20L36 26Q41 22 40 16Q50 29 45 40Z'/%3E%3Cpath fill='%23ffe270' d='M10 40Q6 34 13 28L18 32Q18 24 25 17Q25 26 33 31L38 27Q41 34 38 40Z'/%3E%3C/svg%3E") center bottom/contain no-repeat;
+  left:5%;transform-origin:50% 100%;animation:blaze .68s ease-in-out infinite alternate;z-index:-1;pointer-events:none}
+.on-fire::after {left:auto;right:5%;scale:-1 1;animation-delay:-.5s}
+@keyframes blaze {from{transform:scale(.98,.88) rotate(-4deg)}to{transform:scale(1.04,1.08) rotate(4deg);filter:drop-shadow(0 0 4px #ffb128)}}
+.streak-risk {display:flex;justify-content:center;gap:10px;align-items:center;padding:9px 6px;background:#fff1d7;border:1px solid #eeb978;border-radius:13px;color:#934721;font-size:13px;font-weight:750;line-height:1.45}
+.streak-risk strong {flex:none;color:white;background:linear-gradient(#f78d39,#d75129);border-radius:11px;padding:5px 8px;font-size:16px}
+#result:has(#streak-risk:not([hidden])) :is(.result-art,.cat-frame) {height:clamp(82px,20dvh,158px)}
+#result:has(#streak-risk:not([hidden])) .cat-frame {width:auto}
+@media(max-height:650px){.home-stage {padding-block:2dvh 3dvh}.on-fire::before,.on-fire::after{bottom:calc(100% - 34px)}}
+#home-streak li.current {animation:light-tier .42s ease-out both}
+@keyframes light-tier {
+  0% {transform:scale(.85);filter:brightness(.9)}
+  55% {transform:translateY(-2px) scale(1.13);filter:brightness(1.25)}
+  100% {transform:translateY(-1px);filter:none}
+}
+#result[data-won="false"] #result-text {text-wrap:balance}
