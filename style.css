@@ -1345,3 +1345,27 @@ body:has(.play[data-tier="super"]:not([hidden])) { background: linear-gradient(#
   #stamp-week :is(b,button) {max-width:40px}
   #stamp-message {font-size:14px}
 }
+
+/* Stationary edge fade over a seamless four-by-two sheet of cards. */
+.home, .ranking, #attendance { isolation:isolate; }
+.card-drift {
+  --sheet:clamp(232px,70vw,336px);
+  --tint:#ca8655;
+  position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  mask-image:linear-gradient(#000, #0007 24%, #0002 48%, #0004 68%, #000e);
+  -webkit-mask-image:linear-gradient(#000, #0007 24%, #0002 48%, #0004 68%, #000e);
+}
+#attendance .card-drift {--tint:#9467ae}
+.ranking .card-drift {--tint:#92619b; opacity:.76}
+.card-drift::before {
+  content:""; position:absolute; inset:0 calc(-1 * var(--sheet)) calc(-.5 * var(--sheet)) 0;
+  background:var(--tint);
+  --cards:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 272 136'%3E%3Cdefs%3E%3Cpattern id='grid' width='68' height='68' patternUnits='userSpaceOnUse'%3E%3Cpath fill-opacity='.18' fill-rule='evenodd' d='M0 0H68V68H0Z M14 2H54Q66 2 66 14V54Q66 66 54 66H14Q2 66 2 54V14Q2 2 14 2Z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='url(%23grid)' d='M0 0H272V136H0Z'/%3E%3Cg fill-opacity='.16'%3E%3Cpath d='M25 32C14 10 30 8 33 29H36C40 6 54 13 44 32C56 46 43 53 34 53C20 53 14 42 25 32Z'/%3E%3Cpath d='M170 16Q173 31 188 34Q173 37 170 52Q167 37 152 34Q167 31 170 16Z'/%3E%3Cpath d='M89 119Q86 119 87 115L94 94Q97 85 108 94Q120 104 110 109Z M106 90C101 78 110 77 111 88C120 76 126 85 116 91C128 92 122 101 114 97Z'/%3E%3Cpath d='M238 88Q240 100 252 102Q240 104 238 116Q236 104 224 102Q236 100 238 88Z'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask:var(--cards) 0 0 / var(--sheet) auto repeat;
+  mask:var(--cards) 0 0 / var(--sheet) auto repeat;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .card-drift::before { animation:card-drift 52s linear infinite; }
+  body:has(dialog[open]) main .card-drift::before {animation-play-state:paused}
+  @keyframes card-drift {to {transform:translate(calc(-1 * var(--sheet)),calc(-.5 * var(--sheet)))}}
+}

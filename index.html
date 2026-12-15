@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="stars-r1">
+  <meta name="card-demo-build" content="drift-r1">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Bunny Sort · 兔兔分类屋 是一款原创的卡牌归类解谜。">
   <title>Bunny Sort · 兔兔分类屋</title>
-  <link rel="stylesheet" href="style.css?v=stars-r1">
+  <link rel="stylesheet" href="style.css?v=drift-r1">
   <script defer src="rules.js?v=stamp-r1"></script>
   <script defer src="levels.js?v=stamp-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
@@ -34,6 +34,7 @@
   <template id="carrot-art"><img class="carrot-icon" src="ui/carrot.png" alt="" draggable="false"></template>
   <template id="avatar-atlas"><img src="ui/profile-animals.png" alt=""></template>
   <main id="home" class="screen home" aria-labelledby="home-title">
+    <div class="card-drift" aria-hidden="true"></div>
     <header class="screen-bar home-bar">
       <button id="open-profile" class="avatar-button" type="button" aria-label="个人资料">
         <span id="home-avatar"></span>
@@ -279,6 +280,7 @@
   </dialog>
 
   <dialog id="attendance" aria-labelledby="stamp-title">
+    <div class="card-drift" aria-hidden="true"></div>
     <header>
       <button type="button" id="stamp-close" aria-label="关闭" data-i18n-label><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
       <h2 id="stamp-title" data-i18n>每日签到</h2>
@@ -372,6 +374,7 @@
   </dialog>
 
   <main id="ranking" class="screen ranking" aria-labelledby="ranking-title" hidden>
+    <div class="card-drift" aria-hidden="true"></div>
     <header class="rank-header">
       <button id="rank-close" class="tool-button" type="button" aria-label="关闭排行榜" data-i18n-label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 4.5-7.5 7.5 7.5 7.5"/></svg>
