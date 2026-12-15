@@ -528,6 +528,7 @@ body:has(.play:not([hidden])) {
   min-height: 2.4em; max-height: 2.4em; color: var(--muted); font-size: .72rem;
   line-height: 1.2; text-align: center; overflow: hidden; text-wrap: pretty;
 }
+.feedback:not(.guide-caption) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .feedback.guide-caption span {
   display: inline-block; max-width: 100%; padding: 2px 9px; border-radius: 8px;
   background: #fffaf3; color: #644681; font-weight: 800;
