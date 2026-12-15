@@ -392,7 +392,7 @@
   }
 
   const attendance = byId("attendance");
-  let monthCursor, toastTimer;
+  let toastTimer;
   function creditStamp(day, repair = false) {
     const run = readSaved(runKey) ?? formalRun ?? {};
     const next = daily.stamp(run,day,initialInventory,repair);
@@ -419,85 +419,70 @@
     byId("daily").dataset.done = current;
     dailyClock();
   }
-  const dayMs = 86400000;
-  function renderMonth(log, today) {
-    const date = new Date(monthCursor*dayMs);
-    const y = date.getUTCFullYear(), m = date.getUTCMonth();
-    const first = Date.UTC(y,m,1)/dayMs;
-    const end = Date.UTC(y,m+1,1)/dayMs;
-    const text = new Intl.DateTimeFormat(language,{year:"numeric",month:"long",timeZone:"UTC"});
-    byId("stamp-month").textContent = text.format(date);
-    byId("month-next").disabled = end>today;
-    const grid = byId("stamp-days");
-    grid.replaceChildren();
-    const labels = language==="en" ? ["Mo","Tu","We","Th","Fr","Sa","Su"] : [..."一二三四五六日"];
-    for (const day of labels) {
-      const label = document.createElement("small");
-      label.textContent=day;
-      grid.append(label);
-    }
-    for(let d=first;d<end;d++){
-      const cell = document.createElement("span");
-      if(d===first) cell.style.gridColumnStart=(new Date(first*dayMs).getUTCDay()+6)%7+1;
-      if(d===today) cell.setAttribute("aria-current","date");
-      const status = log?.days[d];
-      if(status) {
-        cell.dataset.stamp=status;
-        cell.title=t(status===2?"已补签":"已签到");
-      }
-      cell.textContent=d-first+1;
-      grid.append(cell);
-    }
+  const stampPreview = byId("stamp-preview");
+  function closeStampGift() {
+    stampPreview.hidden = true;
+    attendance.querySelector('[aria-expanded="true"]')?.setAttribute("aria-expanded","false");
   }
+  attendance.addEventListener("click", e=>{
+    if(!e.target.closest("#stamp-week button, #stamp-preview")) closeStampGift();
+  });
+  attendance.addEventListener("cancel", e=>{
+    if(!stampPreview.hidden) { e.preventDefault(); closeStampGift(); }
+  });
   function renderStamps() {
+    closeStampGift();
     const day = daily.dateKey(), log = stampLog();
-    const {current,count,best,missed,recover,slot} = daily.streakAt(log,day);
-    byId("stamp-count").textContent = t("连签 {0} 天",count);
-    byId("stamp-best").textContent = t("最长连续 {0} 天",best);
+    const {current,count,missed,recover,slot} = daily.streakAt(log,day);
+    byId("stamp-count").textContent = count;
     byId("stamp-message").textContent = recover ? t("已签到。补回昨天，可恢复为连续 {0} 天。",log.previous+2) :
-      current && log.gift ? t("签到成功！主线已收到撤回 ×{0}、吸铁石 ×{1}",log.gift.undo,log.gift.magnet) :
+      current && log.gift ? t("连签奖励已到账！") :
       current && log.interrupted ? t("上次连签已中断，今天重新点亮第 1 天。") :
       current ? t("今日已签到，明天再来吧！") :
       missed===1 && log.count>=2 ? t("昨天漏签了，今天通关后可以补签。") :
       missed ? t("已中断，今天通关后从第 1 天重新开始。") : t("通关今日挑战，点亮今天的签到！");
     const week = byId("stamp-week");
     week.replaceChildren();
+    // Before today's win, show the cycle containing the next stamp.
+    const filled = !current && slot===7 ? 0 : slot;
+    const start = day - filled + Number(current);
+    const weekday = new Intl.DateTimeFormat(language,{weekday:"short",timeZone:"UTC"});
     for(let i=1;i<=7;i++) {
+      const date = start+i-1;
       const cell=document.createElement("div");
-      const mark=document.createElement("b");
+      const gift=daily.chest(i);
+      const mark=document.createElement(gift?"button":"b");
       const label=document.createElement("small");
-      label.textContent=t("第{0}天",i);
-      if(i<=slot) {
-        cell.className="lit";
-        mark.textContent="✓";
-      } else if (daily.chest(i)) {
+      label.textContent=weekday.format(new Date(date*86400000));
+      if(date===day) cell.setAttribute("aria-current","date");
+      if(i<=filled) cell.className="lit";
+      if(gift) {
+        mark.type="button";
+        mark.setAttribute("aria-expanded","false");
+        mark.setAttribute("aria-controls","stamp-preview");
+        mark.setAttribute("aria-label",t("第{0}天",i)+" "+t("礼盒")+(i<=filled?" ✓":""));
         const img=document.createElement("img");
-        img.src=themeImage("christmas",i===4?"b-1":"b"); img.alt=t("礼盒");
+        img.src=themeImage("christmas",i===4?"b-1":"b"); img.alt="";
         mark.append(img);
-      } else mark.textContent="·";
-      if(i===slot && current) cell.classList.add("new-stamp");
+        mark.onclick=()=>{
+          const open=mark.getAttribute("aria-expanded")==="true";
+          closeStampGift();
+          if(open) return;
+          mark.setAttribute("aria-expanded","true");
+          stampPreview.dataset.place=i===4?"1":"3";
+          stampPreview.querySelector("strong").textContent=mark.getAttribute("aria-label");
+          stampPreview.querySelector("ul").replaceChildren(...prizeItems(Object.entries(gift)));
+          stampPreview.hidden=false;
+        };
+      } else if(i<=filled) mark.textContent="✓";
+      if(i===filled && current) cell.classList.add("new-stamp");
       cell.append(label,mark);week.append(cell);
-    }
-    const rewards=byId("stamp-gifts");
-    rewards.replaceChildren();
-    for(const i of [4,7]) {
-      const item=document.createElement("div");
-      item.classList.toggle("paid",i<=slot);
-      item.append(t("第{0}天",i));
-      for(const [type,amount] of Object.entries(daily.chest(i))){
-        const icon=byId("prop-"+type).querySelector("img").cloneNode();
-        icon.alt=t(toolNames[type]);item.append(icon,"×"+amount);
-      }
-      if(i<=slot) item.append(" ✓");
-      rewards.append(item);
     }
     byId("stamp-repair").hidden=!recover;
     byId("stamp-repair").textContent=t("▶ 模拟广告补签");
-    byId("stamp-play").textContent=t(current ? "返回首页" : "去挑战");
-    renderMonth(log,day);
+    byId("stamp-play").textContent=t(current ? "继续" : "去挑战");
   }
   function openStamps(celebrate=false) {
-    monthCursor=daily.dateKey();
     renderStamps();
     if (!attendance.open) attendance.showModal();
     attendance.scrollTop=0;
@@ -524,11 +509,6 @@
   byId("stamp-play").onclick=()=>{
     attendance.close();
     if (!daily.streakAt(stampLog(),daily.dateKey()).current) enterDaily();
-  };
-  for(const [id,offset] of [["month-back",-1],["month-next",1]]) byId(id).onclick=()=>{
-    const date=new Date(monthCursor*dayMs);
-    monthCursor=Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+offset,1)/dayMs;
-    renderMonth(stampLog(),daily.dateKey());
   };
   byId("stamp-repair").onclick=()=>{
     const day=daily.dateKey();
@@ -2111,7 +2091,12 @@
     button.setAttribute("aria-expanded", "true");
     rankGiftPreview.dataset.place = place;
     byId("rank-gift-title").textContent = t("第 {0} 名奖励", place);
-    const items = window.CardRanking.prizesFor(place, endsAt).map(([type, count]) => {
+    byId("rank-gift-items").replaceChildren(...prizeItems(window.CardRanking.prizesFor(place, endsAt)));
+    rankGiftPreview.hidden = false;
+  }
+
+  function prizeItems(prizes) {
+    return prizes.map(([type, count]) => {
       const item = document.createElement("li");
       const name = type === "champion" ? frameChoices.get(type) : toolNames[type];
       const icon = type === "champion" ? document.createElement("span") : byId(`prop-${type}`).querySelector("img").cloneNode();
@@ -2125,8 +2110,6 @@
       item.append(icon, label);
       return item;
     });
-    byId("rank-gift-items").replaceChildren(...items);
-    rankGiftPreview.hidden = false;
   }
 
   function renderRankRows(list, snapshot, moving = false) {

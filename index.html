@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="stamp-r1">
+  <meta name="card-demo-build" content="week-r1">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Bunny Sort · 兔兔分类屋 是一款原创的卡牌归类解谜。">
   <title>Bunny Sort · 兔兔分类屋</title>
-  <link rel="stylesheet" href="style.css?v=quiet-r1">
+  <link rel="stylesheet" href="style.css?v=week-r1">
   <script defer src="rules.js?v=stamp-r1"></script>
   <script defer src="levels.js?v=stamp-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
   <script defer src="ranking.js?v=stamp-r1"></script>
-  <script defer src="i18n.js?v=stamp-r1"></script>
+  <script defer src="i18n.js?v=week-r1"></script>
   <script defer src="daily.js?v=stamp-r1"></script>
   <script defer src="three.min.js?v=160"></script>
   <script defer src="companion.js?v=stamp-r1"></script>
-  <script defer src="game.js?v=stamp-r1"></script>
+  <script defer src="game.js?v=week-r1"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -279,25 +279,22 @@
   </dialog>
 
   <dialog id="attendance" aria-labelledby="stamp-title">
-    <header class="dialog-head">
+    <header>
+      <button type="button" id="stamp-close" aria-label="关闭" data-i18n-label><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
       <h2 id="stamp-title" data-i18n>每日签到</h2>
-      <button type="button" class="tool-button" id="stamp-close" aria-label="关闭" data-i18n-label>×</button>
     </header>
     <div class="stamp-hero">
       <img src="ui/cheer-yay.png" alt="">
-      <div><strong id="stamp-count"></strong><span id="stamp-best"></span></div>
+      <strong id="stamp-count"></strong><span data-i18n>当前连签</span>
+    </div>
+    <div class="stamp-track">
+      <div id="stamp-week"></div>
+      <div class="rank-gift-preview" id="stamp-preview" hidden role="status">
+        <strong></strong><ul class="rank-gift-items"></ul>
+      </div>
     </div>
     <p id="stamp-message" role="status"></p>
-    <div id="stamp-week"></div>
-    <div id="stamp-gifts"></div>
     <button id="stamp-repair" type="button" hidden></button>
-    <div class="month-bar">
-      <button type="button" id="month-back" aria-label="上个月" data-i18n-label>‹</button>
-      <strong id="stamp-month"></strong>
-      <button type="button" id="month-next" aria-label="下个月" data-i18n-label>›</button>
-    </div>
-    <div id="stamp-days"></div>
-    <p id="stamp-help" data-i18n>通关每日挑战自动签到。每 7 天一轮，奖励自动存入主线。连签满 2 天后漏签 1 天，可在下一次通关当天补签。</p>
     <button class="primary" type="button" id="stamp-play"></button>
   </dialog>
   <dialog id="profile" class="profile" aria-labelledby="profile-title">

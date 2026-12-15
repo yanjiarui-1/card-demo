@@ -1272,53 +1272,38 @@ body:has(.play[data-tier="super"]:not([hidden])) { background: linear-gradient(#
 .daily-play .rally-card { --shine:#63bfa4; --tint:#307e72; --deep:#255a54; border-color:#ffdf91; }
 .daily-play .rally-card::after {content:"✦";position:absolute;right:4%;top:5%;color:#ffe592;font-size:20px;}
 #attendance {
-  width:min(408px,94vw); padding:clamp(13px,4vw,20px); border-radius:26px; color-scheme:light;
-  background:linear-gradient(#fff1d4,#fffaf1 47%,#fff5ec); color:#58385f; border:2px solid #fffcf8;
-  text-align:center; box-shadow:0 5px #cdab96,0 18px 48px #36224242;
+  inset:0; margin:0; width:100%; height:100dvh; max-width:none; max-height:none;
+  border:0; border-radius:0; box-shadow:none; padding:0 0 4dvh; color:#93685b;
+  background:linear-gradient(#fbead0,#fbf5e8 31%);
 }
-#attendance .dialog-head { justify-content:center; position:relative; align-items:center; min-height:34px; }
-#stamp-close { position:absolute; right:0; color:#76516b; background:#fffaf4; border-color:#ead4bd; }
-.stamp-hero { display:flex; justify-content:center; align-items:center; gap:13px; margin:5px auto 0; }
-.stamp-hero img { width:clamp(70px,12dvh,109px); filter:drop-shadow(0 4px 5px #9b55292b); }
-.stamp-hero strong { display:block; font-size:clamp(21px,6vw,27px); color:#ae5222; font-weight:900; }
-.stamp-hero span { font-size:13px; font-weight:700; color:#896348; }
-#stamp-message { font-size:13px; font-weight:750; color:#88502d; margin:6px 0 10px; }
-#stamp-week,#stamp-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
-#stamp-week { padding:10px 3px; border:1px solid #f3dfbf; background:#fffdf8; border-radius:18px; }
-#stamp-week small,#stamp-days small { display:block; font-size:11px; font-weight:700; color:#86685b; }
-#stamp-week b { display:grid; place-items:center; width:min(9vw,36px); aspect-ratio:1;
-  margin:5px auto 0; background:#eee4db; border-radius:50%; color:#ad8e7a; font-size:20px; }
-#stamp-week img { width:116%; max-width:none; }
-#stamp-week b:has(img){background:#fff2c9}
-#stamp-week .lit b { color:white; background:linear-gradient(#ffbe51,#ed8326); box-shadow:inset 0 -3px #d87420,0 2px 4px #ef943737; }
+#attendance header {position:relative;margin: max(3dvh,env(safe-area-inset-top)) auto 0;width:min(92%,540px);display:grid;place-items:center;height:44px}
+#stamp-title {font-size:21px;font-weight:700}
+#stamp-close {position:absolute;left:0;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fffdf9;color:inherit;box-shadow:0 3px 9px #99542918}
+.stamp-hero {margin:clamp(12px,10dvh - 22px,100px) auto clamp(26px,7dvh,76px);color:#e88818}
+.stamp-hero img {display:block;width:min(25dvh,55vw,230px);margin:0 auto 2.5dvh;filter:drop-shadow(0 6px 7px #b7693020)}
+.stamp-hero strong {display:block;font-size:clamp(44px,8dvh,82px);line-height:1.08}
+.stamp-hero span {font-size:clamp(19px,3dvh,26px);font-weight:650}
+.stamp-track {position:relative;width:min(92%,500px);margin:auto}
+#stamp-week {display:grid;grid-template-columns:repeat(7,1fr)}
+#stamp-week small {display:block;font-size:clamp(12px,3.7vw,16px);margin-bottom:9px}
+#stamp-week [aria-current] {color:#da7812}
+#stamp-week :is(b,button) {position:relative;display:grid;place-items:center;margin:auto;width:min(11vw,51px);aspect-ratio:1;border-radius:50%;background:#e7ddce;color:white;font-size:26px}
+#stamp-week .lit b,#stamp-week .lit button::after {background:#f69c22;box-shadow:0 3px 5px #df7a2340}
+#stamp-week button {background:none;padding:0}
+#stamp-week img {width:110%;max-width:none;position:absolute;filter:drop-shadow(0 3px 2px #98652938)}
+#stamp-week .lit button::after {content:"✓";position:absolute;bottom:-2px;right:-2px;width:18px;line-height:18px;font-size:13px;border-radius:50%;border:2px solid #fff9ee}
+#stamp-week button[aria-expanded=true] img {transform:translateY(-2px) scale(1.07)}
+#stamp-preview {top:auto;bottom:calc(100% + 9px);width:min(220px,84%)}
+#stamp-preview[data-place="3"]::after {left:auto;right:min(6.57vw,35.7px);margin-right:-8px}
+#stamp-message {margin:clamp(18px,4dvh,50px) auto 2dvh;width:92%;color:#996e60;font-size:16px}
+#stamp-repair {display:block;margin:0 auto 12px;background:#397862;color:white;border-radius:24px;padding:10px 20px}
+#stamp-play.primary {display:block;margin:auto;width:min(70%,370px);min-height:clamp(48px,7dvh,68px);border-radius:40px;color:white;background:#f49b21;box-shadow:0 5px 10px #ed922e52;font-size:23px}
 @media(prefers-reduced-motion:no-preference){
-  .new-stamp b { animation:stamp-pop .6s both; }
-  @keyframes stamp-pop { 0% {transform:scale(.4) rotate(-20deg)} 55% {transform:scale(1.23)} 100%{transform:none} }
+  .new-stamp :is(b,button) {animation:stamp-pop .6s both}
+  @keyframes stamp-pop {0% {transform:scale(.4) rotate(-20deg)} 55% {transform:scale(1.23)} 100% {transform:none}}
 }
-#stamp-gifts {display:flex;gap:5px;margin:8px 0;}
-#stamp-gifts div {flex:1; display:flex; justify-content:center; align-items:center; gap:2px; border-radius:11px;
-  background:#fae8c7; color:#7d4926; font-size:clamp(10px,2.9vw,12px); font-weight:800; padding:6px 0;}
-#stamp-gifts img {width:clamp(16px,5vw,22px);margin-left:2px;}
-#stamp-gifts .paid {background:#def1da;color:#426341}
-#stamp-repair { color:white; background:#35775c; border-radius:13px; padding:10px 16px; font-size:14px; font-weight:800; }
-.month-bar { display:flex; align-items:center; justify-content:space-between; margin:6px 0; }
-.month-bar button { width:34px; height:32px; background:#f5e7ed; border-radius:11px; color:#744c75; font-size:23px; line-height:1; }
-.month-bar button:disabled {opacity:.35;}
-#stamp-days { row-gap:3px; align-items:center; }
-#stamp-days span { display:grid; place-items:center; margin:auto; width:clamp(24px,3.9dvh,31px); aspect-ratio:1; font-size:13px; border-radius:50%; font-weight:700; }
-#stamp-days span[aria-current] {outline:2px solid #eea54a; outline-offset:0;}
-#stamp-days span[data-stamp] {background:#e69037; color:white;}
-#stamp-days span[data-stamp="2"] {background:#8460a2;}
-#stamp-help { color:#836b65; font-size:12px; margin:10px 0; }
-#attendance .primary { background:#624580; color:#fffaf3; min-height:44px; width:100%; border-radius:16px; box-shadow:0 3px #462958; }
-@media(max-height:690px) {
-  #attendance {padding:10px 12px;}
-  .stamp-hero {margin:0}
-  .stamp-hero img {width:52px}
-  #stamp-week {padding:6px 2px}
-  #stamp-gifts {margin:5px 0}
-  #stamp-message, #stamp-help {margin:4px 0;font-size:11px;line-height:1.35}
-  #stamp-days {row-gap:2px}
-  #stamp-days span {width:22px;font-size:12px}
-  .month-bar {margin:3px 0}
+@media(max-height:690px){
+  .stamp-hero {margin:3dvh auto 4dvh}
+  .stamp-hero img {width:21dvh}
+  #stamp-message {font-size:14px}
 }

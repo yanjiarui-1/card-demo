@@ -2,6 +2,7 @@
   "use strict";
 
   const english = {
+    "当前连签":"Current streak", "继续":"Continue", "连签奖励已到账！":"Streak reward received!",
     "每日签到":"Daily stamps", "连签 {0} 天":"{0}-day streak", "最长连续 {0} 天":"Best streak · {0} days",
     "距明日刷新 {0}":"Resets in {0}", "上个月":"Previous month", "下个月":"Next month",
     "已补签":"Restored", "已签到":"Stamped", "第{0}天":"Day {0}", "礼盒":"Gift",
