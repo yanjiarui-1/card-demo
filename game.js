@@ -109,6 +109,7 @@
   let quick = saved.quick === true;
   let sound = saved.sound !== false;
   let music = saved.music === true;
+  let bunny3d = false;
   let vibration = saved.vibration === true;
   let language = saved.language === "en" ? "en" : "zh-CN";
   const t = (phrase, ...values) => window.CardText.translate(language, phrase, values);
@@ -349,7 +350,7 @@
   }
 
   function saveSettings() {
-    saveLocal(storageKey, { quick, sound, music, vibration, language, avatar, avatarFrame, nickname });
+    saveLocal(storageKey, { quick, sound, music, vibration, bunny3d, language, avatar, avatarFrame, nickname });
   }
 
   function showHome() {
@@ -822,6 +823,7 @@
   }
 
   function updateControls() {
+    byId("bunny-3d").setAttribute("aria-pressed", bunny3d);
     byId("quick-tap").setAttribute("aria-pressed", quick);
     byId("sound").setAttribute("aria-pressed", sound);
     byId("music").setAttribute("aria-pressed", music);
@@ -2341,6 +2343,22 @@
       saveLocal(mechanicKey, [...seenMechanics]);
     }
     startPlay();
+  });
+  function selectBunny(enable) {
+    bunny3d = window.selectHomeBunny(enable);
+    if (enable && !bunny3d) {
+      const toggle = byId("bunny-3d");
+      toggle.disabled = true;
+      const label = toggle.querySelector("span");
+      staticText.find(([element]) => element === label)[1] = "当前设备暂不支持 3D";
+      label.textContent = t("当前设备暂不支持 3D");
+    }
+  }
+  selectBunny(saved.bunny3d === true);
+  byId("bunny-3d").addEventListener("click", () => {
+    selectBunny(!bunny3d);
+    updateControls();
+    saveSettings();
   });
   byId("open-settings").addEventListener("click", openSettings);
   byId("game-settings").addEventListener("click", openSettings);

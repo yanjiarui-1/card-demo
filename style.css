@@ -554,7 +554,7 @@ body:has(.play:not([hidden])) {
 .switch { display: flex; align-items: center; width: 35px; height: 19px; border-radius: 100px; background: #51465f; padding: 3px; }
 .switch::before { content: ""; display: block; width: 13px; height: 13px; border-radius: 50%; background: white; transition: transform .15s; }
 .mode[aria-pressed="true"] .switch { background: #84984d; }
-.mode[aria-pressed="true"] .switch::before { transform: translateX(16px); }
+#bunny-3d[aria-pressed="true"] .switch::before, .mode[aria-pressed="true"] .switch::before { transform: translateX(16px); }
 .levels { position: relative; max-height: min(420px, 56dvh); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 5px 4px; }
 .picker-description { min-height: 2em; }
 .level-group h3 { margin: 13px 0 6px; font-size: .875rem; font-weight: 650; color: var(--muted); }

@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="plush-r1">
+  <meta name="card-demo-build" content="bunny-choice-r1">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Card Demo 是一款原创的卡牌归类解谜。">
   <title>Card Demo</title>
-  <link rel="stylesheet" href="style.css?v=plush-r1">
-  <script defer src="rules.js?v=plush-r1"></script>
+  <link rel="stylesheet" href="style.css?v=bunny-choice-r1">
+  <script defer src="rules.js?v=bunny-choice-r1"></script>
   <script defer src="levels.js?v=special-reset-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
   <script defer src="ranking.js"></script>
-  <script defer src="i18n.js?v=plush-r1"></script>
-  <script defer src="daily.js?v=plush-r1"></script>
+  <script defer src="i18n.js?v=bunny-choice-r1"></script>
+  <script defer src="daily.js?v=bunny-choice-r1"></script>
   <script defer src="three.min.js?v=160"></script>
-  <script defer src="companion.js?v=plush-r1"></script>
-  <script defer src="game.js?v=plush-r1"></script>
+  <script defer src="companion.js?v=bunny-choice-r1"></script>
+  <script defer src="game.js?v=bunny-choice-r1"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -49,6 +49,7 @@
         <button id="home-art" class="home-art" type="button" aria-label="和团团兔打招呼" data-i18n-label>
           <span id="mascot-rig" class="mascot" aria-hidden="true">
             <img id="mascot" class="mascot-rest" src="mascot.png" alt="" draggable="false">
+            <img id="bunny-parts" src="ui/bunny-parts.png" hidden alt="">
             <canvas id="companion"></canvas>
           </span>
         </button>
@@ -182,6 +183,7 @@
       </div>
       <div class="setting-links">
         <button id="settings-language" class="setting-link" type="button"><span data-i18n>语言</span><span id="current-language"></span></button>
+        <button id="bunny-3d" class="setting-link" type="button" aria-pressed="false"><span data-i18n>首页兔子 3D 动画（试玩）</span><span class="switch" aria-hidden="true"></span></button>
         <button id="settings-help" class="setting-link" type="button"><span data-i18n>如何玩</span><span aria-hidden="true">›</span></button>
         <button id="settings-daily" class="setting-link" type="button"><span data-i18n>每日挑战试玩</span><span aria-hidden="true">›</span></button>
         <button id="settings-levels" class="setting-link" type="button"><span data-i18n data-i18n>选择关卡</span><span aria-hidden="true">›</span></button>
