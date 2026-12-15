@@ -39,46 +39,56 @@ function createPlush(surface, rest, blink, wave) {
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{eyes,release,closed:{value:closed},raised:{value:raised}});
     shader.fragmentShader=`uniform sampler2D closed, raised; uniform float eyes, release;
-      float armCoverage(vec2 q){
-        float rim=1.-smoothstep(43.,46.,length((q-vec2(581.,352.))*vec2(.98,1.)));
-        float edge=535.-.37*(q.y-346.)-.65*max(0.,q.y-368.);
-        float sleeve=smoothstep(max(489.,edge)-2.,max(489.,edge)+2.,q.x);
-        return mix(rim,sleeve,smoothstep(345.,354.,q.y))*
-          (1.-smoothstep(421.,430.,q.y-.63*(q.x-487.)));
-      }
     `+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 p=vec2(vMapUv.x,1.-vMapUv.y)*vec2(712.,800.);
       vec4 base=texture2D(map,vMapUv);
-      // Keep the same coat and face through all poses. Only expose the
-      // alternate right sleeve and paw as the grip releases.
-      float travel=smoothstep(.08,.95,release);
-      float lift=smoothstep(.02,.14,release);
-      vec4 next=texture2D(raised,vMapUv);
-      // Sweep a single paw around the shoulder. Keep the fingers opaque
-      // as they roll from the back of the paw to the embroidered palm.
-      vec2 hinge=vec2(489.,432.);
-      float a=(1.-travel)*2.49;
-      float c=cos(a),s=sin(a);
-      vec2 local=mat2(c,-s,s,c)*(p-hinge);
-      vec2 hand=hinge+local+(1.-travel)*vec2(43.,-41.);
-      vec4 palm=texture2D(raised,vec2(hand.x/712.,1.-hand.y/800.));
-      float mask=armCoverage(hand);
-      vec4 back=texture2D(map,vec2((473.+local.x-44.)/712.,1.-(494.+local.y+34.)/800.));
-      float fingers=1.-smoothstep(34.,47.,length(hand-vec2(581.,352.)));
-      palm.rgb=mix(palm.rgb,back.rgb,fingers*(1.-smoothstep(.0,.25,release)));
       vec4 color=base;
       if(release>0.){
-        // The resting portrait already has an intact cheek and bow. Replace
-        // only the gripping fingers and the patch of card underneath them.
-        float grip=smoothstep(403.,428.,p.x)*(1.-smoothstep(519.,542.,p.x))
-          *smoothstep(412.,451.,p.y)*(1.-smoothstep(557.,596.,p.y));
-        float reveal=lift*grip*next.a*(1.-armCoverage(p));
+        // Uncover the card without cutting holes in the cheek or scarf.
+        vec4 next=texture2D(raised,vMapUv);
+        float grip=smoothstep(403.,425.,p.x)*(1.-smoothstep(522.,542.,p.x))
+          *smoothstep(413.,445.,p.y)*(1.-smoothstep(557.,596.,p.y));
+        float bow=smoothstep(479.,494.,p.x)*(1.-smoothstep(446.,451.,p.y-.29*(p.x-490.)));
+        float reveal=smoothstep(0.,.12,release)*grip*next.a*(1.-bow);
         color.rgb=mix(base.rgb,next.rgb,reveal);
         color.a=max(base.a,reveal);
-        // Straight-alpha source-over. The moving paw never erases the coat.
-        float pad=palm.a*mask*smoothstep(.0,.073,release);
+
+        // Unfold outwards from the card, keeping the elbow behind the scarf knot.
+        float t=smoothstep(.10,.98,release);
+        vec2 elbow=mix(vec2(482.,462.),vec2(502.,432.),smoothstep(0.,.55,t));
+        vec2 center=mix(mix(vec2(473.,494.),vec2(630.,482.),t),
+                        mix(vec2(630.,482.),vec2(581.,352.),t),t);
+        vec2 axis=center-elbow;
+        float len=length(axis);
+        vec2 dir=axis/len;
+        vec2 side=vec2(-dir.y,dir.x);
+        vec2 d=p-elbow;
+        float along=dot(d,dir), across=dot(d,side);
+        float reach=clamp(along/len,0.,1.);
+        float dist=length(d-axis*reach);
+        float width=mix(33.,46.,smoothstep(.12,.94,reach));
+        float shape=1.-smoothstep(width-2.,width+1.,dist);
+        float knot=length((p-vec2(469.,446.))*vec2(.94,1.1));
+        float sleeve=smoothstep(27.,31.,knot)*smoothstep(475.,486.,p.x)
+          *smoothstep(385.,401.,p.y+.68*(p.x-501.));
+        float pawDist=length(p-center);
+        float fingers=1.-smoothstep(40.,47.,pawDist);
+        float mask=max(shape*sleeve*smoothstep(.0,.10,t),1.-smoothstep(43.,46.,pawDist));
+        // Sample the coat along the forearm, without rotating scarf pixels into it.
+        vec2 fur=vec2(520.,415.)+vec2(.37,-.39)*along
+          +vec2(.72,.69)*across*.65;
+        vec3 wool=texture2D(raised,vec2(fur.x/712.,1.-fur.y/800.)).rgb;
+        wool*=1.-.16*smoothstep(.65,1.,dist/width);
+        float a=(1.-t)*1.42;
+        vec2 hand=vec2(581.,352.)+mat2(cos(a),-sin(a),sin(a),cos(a))*(p-center);
+        vec4 palm=texture2D(raised,vec2(hand.x/712.,1.-hand.y/800.));
+        vec2 back=vec2(473.,494.)+(p-center)*.93;
+        vec3 plush=texture2D(map,vec2(back.x/712.,1.-back.y/800.)).rgb;
+        vec3 paw=mix(plush,palm.rgb,smoothstep(.12,.48,t));
+        vec3 arm=mix(wool,paw,fingers*mix(1.,palm.a,smoothstep(.12,.48,t)));
+        float pad=mask*smoothstep(0.,.1,release);
         float alpha=pad+color.a*(1.-pad);
-        color.rgb=mix(color.rgb,palm.rgb,pad/max(alpha,.00001));
+        color.rgb=mix(color.rgb,arm,pad/max(alpha,.00001));
         color.a=alpha;
       }
       vec2 eye=vec2(p.x<365.?279.:461.,p.x<365.?271.:264.);
