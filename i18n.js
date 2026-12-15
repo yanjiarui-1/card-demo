@@ -2,6 +2,15 @@
   "use strict";
 
   const english = {
+    "一起加油！": "Let's go!", "先找能收齐的托盘": "Find a tray you can finish",
+    "看看候补，想好下一步": "Check the next cards", "留个空位，方便周转": "Keep a slot free",
+    "看清细节，再放进托盘": "Look closely before sorting", "收齐一盘，冰层就会变薄": "Fill a tray to melt the ice",
+    "留个空位，等关键牌落下": "Save room for the next card", "先暂存一张，让托盘落下": "Park a card to drop a tray",
+    "先归类钥匙牌，打开锁头": "Sort a key to open a lock", "用锤子敲开礼盒": "Tap a gift with a hammer",
+    "从问号牌旁边开始整理": "Sort beside a mystery card",
+    "好样的！": "Nice!", "连续归类": "Streak", "暂存台清空！": "Slots clear!", "漂亮解围！": "Great save!",
+    "势不可挡！": "On fire!", "精彩连击！": "Combo!", "成功破冰！": "Ice cleared!",
+    "顺利解锁！": "Unlocked!", "收齐一盘！": "Tray full!",
     "每日挑战试玩": "Daily Practice", "试玩完成！": "Practice complete!",
     "可重复试玩，进度和道具独立，不计入今日挑战。": "Replay freely with separate tools. Practice does not count toward today's challenge.",
     "第 1 关 · 灯塔码头": "1 · Lighthouse Pier", "第 2 关 · 冰雪世界": "2 · Winter World",

@@ -147,7 +147,9 @@
   let dismissedRankEnd;
   let boardShake;
   let clutchShown = false;
-  let clutchTimer;
+  let praiseTimer, rallyTimer, chain = 0, firstLike = true, lastPraise = -Infinity;
+  const portraits = Array.from(byId("cheer-art").content.querySelectorAll("img"), img => img.src);
+  const tier = difficulty => difficulty === "Super Hard" ? "super" : difficulty === "Hard" ? "hard" : "normal";
   let mascotCycles = 0;
   const roundStatus = () => stars <= 0 ? "carrots" : R.status(state);
   const staticText = Array.from(document.querySelectorAll("[data-i18n]"), (el) => [el, el.textContent]);
@@ -218,20 +220,95 @@
       { duration: 490, fill: "both" }, () => mark.remove());
   }
 
-  function showClutch(label) {
-    if (clutchShown) return;
-    clutchShown = true;
-    const badge = byId("clutch-note");
-    badge.textContent = `👍  ${label}`;
-    badge.hidden = false;
-    runEffect(badge, [
-      { transform: "translateY(10px) scale(.76)", opacity: .1 },
-      { transform: "translateY(-3px) scale(1.08)", opacity: 1, offset: .18 },
-      { transform: "translateY(0) scale(1)", opacity: 1, offset: .82 },
-      { transform: "translateY(-9px) scale(.96)", opacity: 0 },
-    ], { duration: 1250, easing: circOut });
-    clearTimeout(clutchTimer);
-    clutchTimer = setTimeout(() => { badge.hidden = true; }, 1250);
+  function hideRally() {
+    clearTimeout(rallyTimer);
+    byId("rally").hidden = true;
+  }
+  play.addEventListener("pointerdown", hideRally, true);
+  play.addEventListener("keydown", hideRally, true);
+
+  function breakChain() {
+    chain = 0;
+    clearTimeout(praiseTimer);
+    byId("praise").hidden = true;
+    byId("praise").parentElement.classList.remove("active");
+    hideRally();
+  }
+
+  function resetCheers() {
+    breakChain();
+    firstLike = true;
+    lastPraise = -Infinity;
+  }
+
+  function showRally() {
+    const banner = byId("rally");
+    const difficulty = play.dataset.tier;
+    const title = isDaily() ? "每日挑战" : difficulty === "hard" ? "Hard!" :
+      difficulty === "super" ? "Super Hard!" : "一起加油！";
+    const tips = ["先找能收齐的托盘", "看看候补，想好下一步", "留个空位，方便周转"];
+    const cards = state.grid.flat();
+    const tip = isDaily() ? "看清细节，再放进托盘" : state.ice?.some(Boolean) ? "收齐一盘，冰层就会变薄" :
+      cards.some(card => card?.keyGroup) ? "先归类钥匙牌，打开锁头" :
+      cards.some(card => card?.giftGroup) ? "用锤子敲开礼盒" :
+      cards.some(card => card?.faceDown) ? "从问号牌旁边开始整理" :
+      difficulty === "super" ? "留个空位，等关键牌落下" :
+      !cards.some(card => card?.cap) ? "先暂存一张，让托盘落下" :
+      tips[stage % tips.length];
+    banner.querySelector("strong").textContent = t(title);
+    banner.querySelector("span").textContent = t(tip);
+    banner.querySelector("img").src = portraits[difficulty === "super" ? 3 : difficulty === "hard" ? 2 : 1];
+    banner.hidden = false;
+    rallyTimer = setTimeout(hideRally, 2500);
+  }
+
+  function cheer(kind, text, number = 0) {
+    const node = byId("praise");
+    const duration = { like: 833, good: 1000, highlight: 967, combo: 1083, clutch: 1500 }[kind];
+    clearTimeout(praiseTimer);
+    node.hidden = true;
+    node.querySelectorAll("i").forEach(el => el.remove());
+    node.dataset.kind = kind;
+    node.querySelector("img").src = portraits[{ like: 0, good: 1, highlight: 2, combo: 3, clutch: 3 }[kind]];
+    node.querySelector("strong").textContent = t(text);
+    node.querySelector("b").textContent = number ? String(number) : "";
+    // Restart even when two consecutive cues use the same animation.
+    void node.offsetWidth;
+    node.hidden = false;
+    node.parentElement.classList.add("active");
+    lastPraise = performance.now();
+    const delay = kind === "like" ? 333 : kind === "highlight" ? 217 : 167;
+    sparkBurst(node, 4, { stars: true, delay, distance: 75, duration: 470 });
+    sparkBurst(node, 5, { delay, distance: 62, duration: 420 });
+    praiseTimer = setTimeout(() => {
+      node.hidden = true;
+      node.parentElement.classList.remove("active");
+    }, duration);
+  }
+
+  function encourage(detail, from, sorting, praise) {
+    hideRally();
+    chain = sorting ? chain + 1 : 0;
+    if (praise) clutchShown = true;
+    if (roundStatus() !== "active") return;
+    if (praise) return cheer("clutch", detail.unlocked ? "漂亮解围！" : praise);
+    if (!sorting) return;
+    // Let a milestone follow a short cue, but never interrupt a rescue.
+    const elapsed = performance.now() - lastPraise;
+    const milestone = chain === 3 || chain === 6 || chain % 5 === 0 && chain >= 10;
+    if (elapsed < (byId("praise").dataset.kind === "clutch" ? 1500 : milestone ? 700 : 1400)) return;
+    if (firstLike) {
+      firstLike = false;
+      cheer("like", "好样的！");
+    } else if (!milestone && from.zone === "hold" && !state.held.some(Boolean)) {
+      cheer("good", "暂存台清空！");
+    } else if (chain >= 6 && (chain === 6 || chain % 5 === 0)) {
+      cheer("combo", chain >= 10 ? "势不可挡！" : "精彩连击！", chain);
+    } else if (chain === 3) {
+      cheer("highlight", "连续归类", chain);
+    } else if (detail.thawed.length || detail.unlocked || detail.completed) {
+      cheer("good", detail.thawed.length ? "成功破冰！" : detail.unlocked ? "顺利解锁！" : "收齐一盘！");
+    }
   }
 
   function readSaved(key) {
@@ -284,8 +361,7 @@
     clearDragGuide();
     round++;
     busy = false;
-    clearTimeout(clutchTimer);
-    byId("clutch-note").hidden = true;
+    resetCheers();
     play.hidden = true;
     ranking.hidden = true;
     home.hidden = false;
@@ -302,6 +378,16 @@
     byId("resume").disabled = finished;
     byId("resume").textContent = finished ? t("全部通关") :
       t(cleared || formalRun?.stage === cleared ? "继续第 {0} 关" : "开始第 {0} 关", cleared + 1);
+    const resume = byId("resume");
+    const difficulty = levels[cleared]?.difficulty;
+    resume.dataset.tier = tier(difficulty);
+    if (difficulty) {
+      const label = document.createElement("span");
+      label.textContent = resume.textContent;
+      const ribbon = document.createElement("small");
+      ribbon.textContent = difficulty;
+      resume.replaceChildren(label, ribbon);
+    }
     byId("home-levels").hidden = !finished;
     homeDay = daily.dateKey();
     const record = readSaved(dailyKey);
@@ -677,6 +763,7 @@
   }
 
   function loseStar() {
+    breakChain();
     if (stars === 0) return "胡萝卜已用完";
     stars--;
     renderStarMeter();
@@ -776,6 +863,7 @@
     if (busy) return;
     cancelDrag();
     if (!play.hidden) {
+      hideRally();
       selected = null;
       hint = null;
       magnetArmed = false;
@@ -809,8 +897,7 @@
     guideReady = false;
     guideTouched = false;
     clutchShown = false;
-    clearTimeout(clutchTimer);
-    byId("clutch-note").hidden = true;
+    resetCheers();
     if (result.open) result.close();
     busy = false;
     selected = null;
@@ -823,6 +910,7 @@
     testing = isTest;
     dragLesson = testing || !seenDragGuides.has(stage) ? dragLessons.get(stage) ?? null : null;
     const level = currentLevel();
+    play.dataset.tier = isDaily() ? "normal" : tier(level.difficulty);
     play.classList.toggle("daily-play", isDaily());
     state = withHoldingSlots(R.prepare(level));
     starCapacity = window.CardRanking.starLimit(level.difficulty);
@@ -869,7 +957,11 @@
     byId("stage-name").focus({ preventScroll: true });
     const status = roundStatus();
     if (status !== "active") showResult(status);
-    if (!dragLesson || status !== "active") return;
+    if (status !== "active") return;
+    if (!dragLesson) {
+      if (!undoHistory.length && state.steps === currentLevel().budget) showRally();
+      return;
+    }
     const current = round;
     const showGuide = () => {
       if (round !== current || !dragLesson) return;
@@ -1132,6 +1224,7 @@
       return;
     }
     if (!undoHistory.length) return;
+    breakChain();
     const previous = undoHistory.pop();
     const positions = spritePositions();
     inventory.undo--;
@@ -1178,6 +1271,7 @@
       return;
     }
     const previous = spritePositions();
+    breakChain();
     const { merges } = outcome;
     const last = merges[merges.length - 1];
     rememberMove();
@@ -1496,7 +1590,7 @@
     const success = detail.completed || detail.unlocked || detail.openedGift || detail.revealed.length;
     const wrong = detail.next.wildShortage;
     if (wrong) showPlacementError(destination);
-    if (praise) showClutch(t(praise));
+    encourage(detail, from, sorting, praise);
     playTone(wrong ? "wrong" : praise ? "clutch" : success ? "complete" : detail.action.kind);
     pulse(wrong ? 28 : praise ? 22 : success ? 15 : 8);
     const messages = [];
@@ -1533,6 +1627,7 @@
   }
 
   function showResult(status) {
+    breakChain();
     const won = status === "won";
     const shortage = status === "shortage";
     if (won && !testing && !isDaily() && !winReward) {
@@ -1632,6 +1727,7 @@
   }
 
   function reviveRound(recovery) {
+    breakChain();
     if (!recovery || !result.open || roundStatus() === "active") return;
     const positions = spritePositions();
     state = recovery.next;

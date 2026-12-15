@@ -3,20 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="seasons-r1">
+  <meta name="card-demo-build" content="bunny-r1">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Card Demo 是一款原创的卡牌归类解谜。">
   <title>Card Demo</title>
-  <link rel="stylesheet" href="style.css?v=seasons-r1">
-  <script defer src="rules.js?v=seasons-r1"></script>
+  <link rel="stylesheet" href="style.css?v=bunny-r1">
+  <script defer src="rules.js?v=bunny-r1"></script>
   <script defer src="levels.js?v=special-reset-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
   <script defer src="ranking.js"></script>
-  <script defer src="i18n.js?v=seasons-r1"></script>
-  <script defer src="daily.js?v=seasons-r1"></script>
-  <script defer src="game.js?v=seasons-r1"></script>
+  <script defer src="i18n.js?v=bunny-r1"></script>
+  <script defer src="daily.js?v=bunny-r1"></script>
+  <script defer src="game.js?v=bunny-r1"></script>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff6ac"/><stop offset=".6" stop-color="#ffc355"/><stop offset="1" stop-color="#e79031"/></linearGradient>
+      <symbol id="sprig" viewBox="0 0 46 78">
+        <path d="M42 75Q1 69 16 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <g fill="currentColor" stroke="#fff1bb" stroke-width="1">
+          <path d="M15 26Q4 8 24 2Q29 16 15 26M12 40Q0 36 2 19Q14 23 12 40M13 48Q12 31 29 30Q29 43 13 48M18 62Q1 61 1 45Q15 46 18 62M29 72Q19 60 34 49Q41 64 29 72"/>
+        </g>
+        <g fill="url(#gold)" stroke="#bc7439"><circle cx="8" cy="63" r="4"/><circle cx="15" cy="69" r="4"/><circle cx="25" cy="22" r="3"/></g>
+      </symbol>
+    </defs>
+  </svg>
   <template id="carrot-art"><img class="carrot-icon" src="ui/carrot.png" alt="" draggable="false"></template>
   <template id="avatar-atlas"><img src="ui/profile-animals.png" alt=""></template>
   <main id="home" class="screen home" aria-labelledby="home-title">
@@ -53,6 +65,7 @@
     </section>
   </main>
 
+  <template id="cheer-art"><img src="ui/cheer-like.png"><img src="ui/cheer-yay.png"><img src="ui/cheer-star.png"><img src="ui/cheer-crown.png"></template>
   <main id="play" class="screen play" aria-labelledby="stage-name" hidden>
     <header class="game-head">
       <button id="back-home" class="tool-button" type="button" aria-label="返回首页" data-i18n-label>
@@ -65,6 +78,9 @@
       <button id="game-settings" class="tool-button" type="button" aria-label="设置" data-i18n-label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-1 2 3-1 2v3l1 2-2 3-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-3 1-2V9L3 7l2-3 2 1z" transform="translate(0 1)"/></svg>
       </button>
+      <div class="praise-anchor"><div id="praise" role="status" hidden>
+        <img src="ui/cheer-like.png" alt=""><strong></strong><b></b>
+      </div></div>
     </header>
     <div class="game-status">
       <div class="stage-reward"><span id="star-meter" role="img"></span></div>
@@ -79,6 +95,8 @@
           <div id="board" class="board" aria-label="整理区" data-i18n-label></div>
         </div>
         <section id="holding-section" class="holding-section" aria-label="暂存台" data-i18n-label>
+          <svg class="vine" aria-hidden="true"><use href="#sprig"/></svg>
+          <svg class="vine right" aria-hidden="true"><use href="#sprig"/></svg>
           <div id="holding" class="holding"></div>
         </section>
         <p id="feedback" class="feedback" aria-live="polite"><span id="feedback-text"></span></p>
@@ -110,7 +128,9 @@
           <path d="M16 35.5h12" stroke="#f7effb" stroke-width="1.3" stroke-linecap="round"/>
         </svg>
       </span>
-      <div id="clutch-note" class="clutch-note" aria-hidden="true" hidden></div>
+      <div id="rally" hidden>
+        <div class="rally-card"><img alt="" src="ui/cheer-star.png"><div><strong></strong><span></span></div></div>
+      </div>
     </div>
     <section class="props" aria-label="道具" data-i18n-label>
       <button id="prop-hint" class="prop prop-hint" type="button">
