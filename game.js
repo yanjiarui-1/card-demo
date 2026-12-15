@@ -2091,17 +2091,19 @@
     return t("{0} 根胡萝卜 × {1} = {2} 榜单积分", awarded, multiplier, points);
   }
 
-  function streakMultiplier(period = rankStore.timing()) {
-    if (period.ended) return 1;
-    return Math.min(window.CardRanking.maxMultiplier, rankStore.progress(period.start).lastMultiplier + 1);
+  function campaignStreak(period = rankStore.timing()) {
+    const last = period.ended ? 0 : rankStore.progress(period.start).lastMultiplier;
+    const max = window.CardRanking.maxMultiplier;
+    // The fourth win unlocks ×5. Only a win scored at ×5 lights the flame.
+    return { multiplier: Math.min(max, last + 1), lit: last === max };
   }
 
   function renderHomeStreak(finished) {
     const bar = byId("home-streak");
     const period = rankStore.timing();
     bar.hidden = finished || period.ended;
-    const multiplier = bar.hidden ? 1 : streakMultiplier(period);
-    bar.parentElement.classList.toggle("on-fire", multiplier === window.CardRanking.maxMultiplier);
+    const { multiplier, lit } = campaignStreak(period);
+    bar.classList.toggle("on-fire", !bar.hidden && lit);
     if (bar.hidden) return;
     bar.setAttribute("aria-label", t("下一关倍率 ×{0}", multiplier));
     bar.querySelector("ol").replaceChildren(...Array.from({length:window.CardRanking.maxMultiplier}, (_,i)=>{
@@ -2114,7 +2116,7 @@
 
   function renderStreakRisk(id, canRevive = false) {
     const risk = byId(id);
-    const multiplier = testing || isDaily() ? 1 : streakMultiplier();
+    const multiplier = testing || isDaily() ? 1 : campaignStreak().multiplier;
     risk.hidden = multiplier <= 1;
     if (risk.hidden) return;
     const badge = document.createElement("strong");
