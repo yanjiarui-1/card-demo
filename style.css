@@ -65,7 +65,7 @@ body:has(.home:not([hidden])) {
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(5px, 1.5dvh, 16px);
   min-height: 0; padding-block: clamp(5px, 5dvh, 60px) clamp(10px, 6dvh, 68px); text-align: center;
 }
-.home-stage h1 { font-size: clamp(2.35rem, 8.9dvh, 5.1rem); font-weight: 860; letter-spacing: -.08em; line-height: .98; }
+.home-stage h1 { font-size: clamp(2.35rem, min(8.9dvh, 17.15vw), 5.1rem); font-weight: 860; letter-spacing: -.08em; line-height: .98; }
 .home-stage h1 span { color: #78519c; }
 .home-stage h1:focus, .stage-info h2:focus { outline: none; }
 .home-scene { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 0; }
@@ -148,6 +148,27 @@ body:has(.home:not([hidden])) {
 #companion { display:none; position:absolute; width:min(89%,425px); height:98%; object-fit:contain; pointer-events:none; }
 .home-art.animated #companion { display:block; }
 .home-art.animated .mascot, .home-art.animated .mascot-spark { display:none; }
+/* Match the original illustration's fitted 79% by 91% bounds.
+   The extra margin lets ears follow through beyond the rest pose. */
+.home-art { container-type:size; }
+.home-art.plush .mascot, .home-art.plush .mascot-spark { display:none; }
+#plush-stage {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(94.8%,456px,97.14cqh); aspect-ratio:854/960; pointer-events:none;
+}
+#plush-bunny { display:block; width:100%; height:100%; }
+#plush-food {
+  position:absolute; width:17%; aspect-ratio:1; background:#fffdf7;
+  border:2px solid #fff; border-radius:50%; box-shadow:0 3px 8px #75513533;
+  display:grid; place-items:center;
+}
+#plush-food img { width:82%; }
+#plush-food::after {
+  content:""; position:absolute; right:2%; bottom:-13%; width:21%; height:21%;
+  border-radius:50%; background:#fffdf7; box-shadow:0 2px 4px #75513526;
+}
+#plush-food.falling { background:none; border:none; box-shadow:none; }
+#plush-food.falling::after { display:none; }
 .home-rank {
   position: absolute; left: 0; top: clamp(3px, 2dvh, 17px); z-index: 1;
   display: grid; justify-items: center; gap: 2px; min-width: 65px; padding: 6px;

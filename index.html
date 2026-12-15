@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="card-demo-build" content="tray-flow-r1">
+  <meta name="card-demo-build" content="plush-motion-r1">
   <meta name="theme-color" content="#f4eee8">
   <meta name="description" content="Card Demo 是一款原创的卡牌归类解谜。">
   <title>Card Demo</title>
-  <link rel="stylesheet" href="style.css?v=tray-flow-r1">
-  <script defer src="rules.js?v=tray-flow-r1"></script>
-  <script defer src="levels.js?v=tray-flow-r1"></script>
+  <link rel="stylesheet" href="style.css?v=plush-motion-r1">
+  <script defer src="rules.js?v=plush-motion-r1"></script>
+  <script defer src="levels.js?v=plush-motion-r1"></script>
   <script defer src="themes.js?v=optical-r1"></script>
   <script defer src="ranking.js"></script>
-  <script defer src="i18n.js?v=tray-flow-r1"></script>
-  <script defer src="daily.js?v=tray-flow-r1"></script>
+  <script defer src="i18n.js?v=plush-motion-r1"></script>
+  <script defer src="daily.js?v=plush-motion-r1"></script>
   <script defer src="three.min.js?v=160"></script>
-  <script defer src="companion.js?v=tray-flow-r1"></script>
-  <script defer src="game.js?v=tray-flow-r1"></script>
+  <script defer src="companion.js?v=plush-motion-r1"></script>
+  <script defer src="game.js?v=plush-motion-r1"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -53,6 +53,10 @@
             <img class="mascot-wave" src="ui/bunny-wave.png" alt="" draggable="false">
           </span>
           <span class="mascot-spark" aria-hidden="true">✦</span>
+          <span id="plush-stage" hidden aria-hidden="true">
+            <canvas id="plush-bunny"></canvas>
+            <span id="plush-food" hidden><img alt="" src="ui/carrot.png"></span>
+          </span>
           <canvas id="companion" aria-hidden="true"></canvas>
         </button>
         <button id="open-rank" class="home-rank" type="button" aria-label="胡萝卜排行榜" aria-describedby="home-rank-end" data-i18n-label>
